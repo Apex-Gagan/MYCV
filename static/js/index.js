@@ -303,6 +303,31 @@
   })()
 
   /* ------------------------------------------------------------------
+     Floating quick-contact buttons: the whole stack hides over the footer
+     (which has its own contact links); the Contact button also hides while
+     the contact form itself is on screen.
+     ------------------------------------------------------------------ */
+  ;(function floatingButtons() {
+    const quick = $('[data-quick]')
+    if (!quick || !hasIO) return
+
+    const footer = $('.footer')
+    if (footer) {
+      new IntersectionObserver(([entry]) => {
+        quick.classList.toggle('is-hidden', entry.isIntersecting)
+      }, { threshold: 0.05 }).observe(footer)
+    }
+
+    const contactBtn = $('[data-quick-contact]', quick)
+    const contact = document.getElementById('contact')
+    if (contactBtn && contact) {
+      new IntersectionObserver(([entry]) => {
+        contactBtn.classList.toggle('is-hidden', entry.isIntersecting)
+      }, { threshold: 0.2 }).observe(contact)
+    }
+  })()
+
+  /* ------------------------------------------------------------------
      Back to top
      ------------------------------------------------------------------ */
   $$('[data-to-top]').forEach((btn) => {
