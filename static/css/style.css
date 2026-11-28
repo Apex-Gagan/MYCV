@@ -1204,6 +1204,76 @@ section[data-theme], footer[data-theme] {
 .cs-aside__links { display: grid; gap: .5rem; justify-items: start; }
 
 /* ---------------------------------------------------------------
+   12b. Floating quick-contact buttons
+   --------------------------------------------------------------- */
+.quick {
+  position: fixed;
+  right: clamp(1rem, 2vw, 1.5rem);
+  bottom: clamp(1rem, 2vw, 1.5rem);
+  z-index: 55;
+  display: grid;
+  gap: .6rem;
+  justify-items: end;
+  transition: opacity .3s var(--ease-out), transform .3s var(--ease-out);
+}
+.quick.is-hidden,
+.menu-open .quick,
+.modal-open .quick {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+.quick__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  height: 52px;
+  padding: 0 1.25rem 0 .375rem;
+  border-radius: var(--r-pill);
+  font-size: .95rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .28);
+  transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), opacity .3s var(--ease-out);
+}
+.quick__btn:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(0, 0, 0, .34); }
+.quick__btn:active { transform: translateY(0) scale(.985); }
+.quick__btn.is-hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
+.quick__ico {
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  flex: none;
+}
+.quick__btn--wa { background: var(--lime); color: var(--ink); }
+.quick__btn--wa .quick__ico { background: var(--ink); color: #fff; }
+.quick__btn--contact {
+  background: var(--ink);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .16);
+}
+.quick__btn--contact .quick__ico { background: rgba(255, 255, 255, .12); color: #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .quick { animation: quick-in .8s var(--ease-out) 1s backwards; }
+}
+@keyframes quick-in {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Phones: round icon buttons, labels hidden */
+@media (max-width: 640px) {
+  .quick { gap: .5rem; }
+  .quick__btn { width: 54px; height: 54px; padding: 0; justify-content: center; }
+  .quick__label { display: none; }
+  .quick__ico { width: 54px; height: 54px; background: transparent !important; color: inherit !important; font-size: 1.35rem; }
+}
+
+/* ---------------------------------------------------------------
    13. Reveal on scroll
    --------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {

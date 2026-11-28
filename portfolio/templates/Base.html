@@ -127,6 +127,25 @@
       {% block content %}{% endblock %}
     </main>
 
+    <!-- Quick contact: WhatsApp and the form. Hidden by index.js while the
+         contact section or footer is on screen. -->
+    <div class="quick" data-quick>
+      <a
+        class="quick__btn quick__btn--wa"
+        href="https://wa.me/916284197635?text=Hi%20Gagandeep%2C%20I%20found%20your%20portfolio%20and%20would%20like%20to%20talk."
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat on WhatsApp"
+      >
+        <span class="quick__ico"><i class="fa-brands fa-whatsapp"></i></span>
+        <span class="quick__label">WhatsApp</span>
+      </a>
+      <a class="quick__btn quick__btn--contact" href="/#contact" data-quick-contact aria-label="Go to the contact form">
+        <span class="quick__ico"><i class="fa-solid fa-envelope"></i></span>
+        <span class="quick__label">Contact</span>
+      </a>
+    </div>
+
     <footer class="footer" data-theme="dark">
       <div class="container">
         <div class="footer__cols">
