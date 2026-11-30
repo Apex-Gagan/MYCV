@@ -14,6 +14,7 @@ class StaticViewSitemap(Sitemap):
         # Names of URL patterns for your static views
         return [
             "home",
+            "client-testimonials",
         ]
 
     def location(self, item):

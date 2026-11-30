@@ -66,6 +66,7 @@
             <a href="/#about" class="nav__link">About</a>
             <a href="/#projects" class="nav__link">Projects</a>
             <a href="/#experience" class="nav__link">Experience</a>
+            <a href="{% url 'client-testimonials' %}" class="nav__link{% if request.resolver_match.url_name == 'client-testimonials' %} is-active{% endif %}">Client testimonials</a>
             <a href="/#contact" class="nav__link">Contact</a>
           </nav>
 
@@ -103,6 +104,7 @@
         <a href="/#about">About <i class="fa-solid fa-arrow-right"></i></a>
         <a href="/#projects">Projects <i class="fa-solid fa-arrow-right"></i></a>
         <a href="/#experience">Experience <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="{% url 'client-testimonials' %}">Client testimonials <i class="fa-solid fa-arrow-right"></i></a>
         <a href="/#contact">Contact <i class="fa-solid fa-arrow-right"></i></a>
       </nav>
 
@@ -156,6 +158,7 @@
               <li><a href="/#about">About</a></li>
               <li><a href="/#projects">Projects</a></li>
               <li><a href="/#experience">Experience</a></li>
+              <li><a href="{% url 'client-testimonials' %}">Client testimonials</a></li>
               <li><a href="/#contact">Contact</a></li>
             </ul>
           </div>

@@ -1124,7 +1124,9 @@ section[data-theme], footer[data-theme] {
 .footer__copy a { color: var(--lime); }
 
 /* ---------------------------------------------------------------
-   12. Project case study page
+   12. Inner-page hero and case study page
+   .cs-hero is the shared compact hero for every page under the home
+   page (case studies, client testimonials, the feedback form).
    --------------------------------------------------------------- */
 .cs-hero {
   position: relative;
@@ -1274,6 +1276,336 @@ section[data-theme], footer[data-theme] {
 }
 
 /* ---------------------------------------------------------------
+   12c. Client feedback form page (/client-feedback-form)
+   The hero reuses .cs-hero. The form card is the contact form's .form,
+   themed dark on its own so it sits on the mint section unchanged.
+   --------------------------------------------------------------- */
+.fb { padding: var(--section-y) 0; }
+.fb__grid {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: start;
+}
+.fb__intro { display: grid; gap: 1.5rem; align-content: start; }
+.fb__steps {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: .5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line);
+}
+.fb__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.fb__step-num {
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--lime);
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  font-weight: 500;
+}
+.fb__step-title { font-size: 1.1rem; font-weight: 500; letter-spacing: -.01em; margin-bottom: .2rem; }
+.fb__step p { color: var(--fg-2); font-size: .98rem; max-width: 46ch; }
+.fb__step a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 3px; }
+
+/* The form card carries its own theme so every token inside reads dark. */
+.form[data-theme] { color: var(--fg); background: var(--bg-2); border-color: rgba(255, 255, 255, .08); box-shadow: var(--shadow); }
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.field__req { color: var(--lime); margin-left: .15em; }
+.field__opt {
+  margin-left: .4em;
+  padding: .1em .5em;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .08);
+  color: var(--fg-3);
+  letter-spacing: .02em;
+  text-transform: lowercase;
+}
+.field__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.field__meta .field__error { flex: 1 1 auto; }
+.field__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: .74rem;
+  font-weight: 500;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color .2s;
+}
+.field__count.is-near { color: #ffd27a; }
+.field__count.is-full { color: #ffb4b4; }
+/* Honeypot: off-canvas, never display:none (some bots skip hidden inputs). */
+.hp {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .6rem;
+  margin-top: .25rem;
+}
+
+/* ---------------------------------------------------------------
+   12d. Client testimonials (/client-testimonials)
+   A scroll-snap slider: the track scrolls natively (touch, wheel,
+   keyboard), index.js only syncs the active card, dots and autoplay.
+   --------------------------------------------------------------- */
+/* The section is the size container: 100cqw is the full page width, so
+   the track can bleed past the content column to both screen edges and
+   neighbouring cards run off the page instead of being cut at the gutter. */
+.tst {
+  padding: var(--section-y) 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.tslider {
+  --card-w: min(560px, 100cqw - 6rem);
+  --gap: clamp(1rem, 2vw, 1.5rem);
+  --auto-ms: 5000ms;
+  display: grid;
+  gap: 2rem;
+}
+.tslider__track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  /* Bleed from the content column out to the page edges... */
+  margin-inline: calc((100% - 100cqw) / 2);
+  /* ...and pad so the first and last cards can still sit centred. */
+  padding-inline: calc((100cqw - var(--card-w)) / 2);
+  padding-block: 1.75rem;
+  margin-block: -1.75rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+}
+.tslider__track::-webkit-scrollbar { display: none; }
+.tslider__track:active { cursor: grabbing; }
+/* Mouse drag (index.js): no snapping or text selection mid-drag. */
+.tslider__track.is-dragging {
+  scroll-snap-type: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+.tslider__track:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
+
+.tcard {
+  flex: 0 0 var(--card-w);
+  min-width: 0;
+  display: flex;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  transition: scale .6s var(--ease-out);
+}
+/* Every card is always at full strength: no opacity, no tint. Once
+   index.js is running, the neighbours only step back a touch in size. */
+.tslider.is-ready .tcard:not(.is-active) { scale: .96; }
+.tcard__inner {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 18px 40px rgba(20, 60, 24, .08), 0 1px 0 rgba(255, 255, 255, .8) inset;
+  transition: box-shadow .6s var(--ease-out), translate .5s var(--ease-out);
+}
+.tcard.is-active .tcard__inner {
+  box-shadow: 0 30px 70px rgba(20, 60, 24, .16), 0 1px 0 rgba(255, 255, 255, .8) inset;
+}
+.tcard.is-active .tcard__inner:hover { translate: 0 -6px; }
+.tcard__mark {
+  display: block;
+  height: 2.4rem;
+  font-size: 5.5rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.06em;
+  color: var(--lime);
+  transform: translateY(-.1em);
+  transition: transform .6s var(--ease-out);
+}
+.tcard.is-active .tcard__mark { transform: translateY(-.2em) rotate(-6deg); }
+/* Status line shown after a plain (non-JavaScript) form submission. */
+.notice {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  padding: .7rem 1.1rem .7rem .8rem;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.notice i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: .75rem; }
+.tcard__quote { margin: 0; }
+.tcard__quote p {
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -.015em;
+  color: var(--fg);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.tcard__foot {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.tcard__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--lime);
+  font-family: var(--font-mono);
+  font-size: .95rem;
+  font-weight: 500;
+  flex: none;
+}
+.tcard__who { display: grid; gap: .1rem; min-width: 0; }
+.tcard__name { font-style: normal; font-weight: 600; font-size: 1rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tcard__role { font-size: .9rem; color: var(--fg-2); overflow-wrap: anywhere; }
+.tcard__date { margin-left: auto; flex: none; }
+
+/* The closing invitation card is the one dark card in the row. */
+.tcard--cta .tcard__inner {
+  background: var(--ink);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .08);
+}
+.tcard--cta .tcard__mark { color: rgba(255, 255, 255, .18); }
+.tcard__cta-title {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  align-self: end;
+}
+.tcard__cta-text { color: rgba(255, 255, 255, .64); font-size: 1.02rem; max-width: 34ch; }
+.tcard__foot--cta { border-top-color: rgba(255, 255, 255, .12); }
+
+/* Controls under the track: counter on the left, then a centred
+   arrow-dots-arrow group. The right-hand column stays empty because the
+   floating WhatsApp / Contact buttons live in that corner. */
+.tslider__bar {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr;
+  grid-template-areas: "count prev dots next .";
+  align-items: center;
+  column-gap: 1rem;
+}
+.tslider__count { grid-area: count; justify-self: start; }
+.tslider__btn--prev { grid-area: prev; }
+.tslider__btn--next { grid-area: next; }
+.tslider__dots {
+  grid-area: dots;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  padding-inline: .25rem;
+}
+.tslider__dot {
+  position: relative;
+  width: 10px; height: 10px;
+  padding: 0;
+  border-radius: var(--r-pill);
+  background: rgba(30, 30, 30, .18);
+  overflow: hidden;
+  transition: width .45s var(--ease-out), background .3s;
+}
+.tslider__dot:hover { background: rgba(30, 30, 30, .32); }
+.tslider__dot.is-active { width: 48px; background: rgba(30, 30, 30, .14); }
+.tslider__dot span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.tslider__dot.is-active span { transform: scaleX(1); }
+/* While autoplay runs, the active dot fills over one interval. */
+.tslider.is-auto .tslider__dot.is-active span {
+  animation: dot-fill var(--auto-ms) linear forwards;
+}
+/* Paused (hover, drag, keyboard focus, off screen): the fill waits too,
+   and the script resumes the countdown with exactly the time left. */
+.tslider.is-paused .tslider__dot.is-active span { animation-play-state: paused; }
+@keyframes dot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tslider__btn { border: 1px solid var(--line-2); box-shadow: 0 10px 24px rgba(20, 60, 24, .1); }
+.tslider__btn:hover { background: var(--ink); color: #fff; }
+
+/* Empty state */
+.tempty {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  width: min(100%, 44rem);
+  padding: clamp(1.75rem, 3.5vw, 3rem);
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px dashed var(--line);
+  overflow: hidden;
+}
+.tempty__mark {
+  position: absolute;
+  right: 1.25rem; top: -.5rem;
+  font-size: 11rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.06em;
+  color: var(--bg-2);
+  pointer-events: none;
+}
+.tempty__title { position: relative; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 500; letter-spacing: -.025em; line-height: 1.05; }
+.tempty__text { position: relative; color: var(--fg-2); font-size: 1.05rem; max-width: 46ch; }
+.tempty .btn { position: relative; margin-top: .5rem; }
+
+/* ---------------------------------------------------------------
    13. Reveal on scroll
    --------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -1313,6 +1645,12 @@ section[data-theme], footer[data-theme] {
     animation: deal .9s var(--ease-out) backwards;
     animation-delay: var(--delay, 0s);
   }
+  /* Cards keep their own scale transition next to the reveal's, and only
+     the reveal is staggered. */
+  .tcard.reveal {
+    transition: opacity .8s var(--ease-out), transform .8s var(--ease-out), scale .6s var(--ease-out);
+    transition-delay: var(--delay, 0s), var(--delay, 0s), 0s;
+  }
   .chip.reveal { opacity: 0; transition: none; }
   .chip.reveal.is-in {
     opacity: 1;
@@ -1334,8 +1672,12 @@ section[data-theme], footer[data-theme] {
 /* ---------------------------------------------------------------
    14. Responsive
    --------------------------------------------------------------- */
-@media (max-width: 1100px) {
+@media (max-width: 1240px) {
   .nav__link { padding: .55rem .7rem; font-size: .9rem; }
+  .nav__cta { padding-right: 1.1rem; }
+}
+@media (max-width: 1100px) {
+  .nav__link { padding: .5rem .55rem; font-size: .86rem; }
   .stackcard__link { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); }
 }
 
@@ -1368,6 +1710,8 @@ section[data-theme], footer[data-theme] {
   .exp__dates { order: 3; }
 
   .contact__grid { grid-template-columns: 1fr; }
+  .fb__grid { grid-template-columns: 1fr; gap: 2.5rem; }
+  .tslider { --card-w: min(520px, 100cqw - 5rem); }
   .footer__cols { grid-template-columns: 1fr; gap: 1.75rem; }
   .cs-body__grid { grid-template-columns: 1fr; }
   .cs-body__media { aspect-ratio: 4 / 3; }
@@ -1388,6 +1732,22 @@ section[data-theme], footer[data-theme] {
   .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
   .fact__num { font-size: 1.9rem; }
   .form__foot .btn { width: 100%; }
+  .field-row { grid-template-columns: 1fr; }
+  /* A sliver of each neighbour stays in view as a cue to swipe. */
+  .tslider { --card-w: calc(100cqw - 3.5rem); --gap: .75rem; }
+  .notice { border-radius: 16px; align-items: flex-start; }
+  /* Phones: dots on their own row, then arrows around the counter, all
+     centred and clear of the round floating buttons on the right. */
+  .tslider__bar {
+    grid-template-columns: auto auto auto;
+    grid-template-areas: "dots dots dots" "prev count next";
+    justify-content: center;
+    row-gap: 1.1rem;
+    column-gap: 1.25rem;
+  }
+  .tslider__count { justify-self: center; }
+  .tcard__date { display: none; }
+  .tempty__mark { font-size: 7rem; }
   .footer__bar { justify-content: center; text-align: center; }
 }
 

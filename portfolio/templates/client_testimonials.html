@@ -1,0 +1,130 @@
+{% extends 'Base.html' %}
+{% load static %}
+{% block title %}Client testimonials | Gagandeep Singh{% endblock %}
+{% block canonical %}https://www.gagandeepsingh.in/client-testimonials{% endblock %}
+{% block meta %}
+<meta name="description" content="What clients say about working with Gagandeep Singh: feedback on Django, Python and full-stack projects delivered for startups and businesses." />
+<meta property="og:title" content="Client testimonials | Gagandeep Singh" />
+<meta property="og:site_name" content="Gagandeep Singh Portfolio" />
+<meta property="og:url" content="https://www.gagandeepsingh.in/client-testimonials" />
+<meta property="og:description" content="What clients say about working with Gagandeep Singh." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://i.postimg.cc/gkxrBqxk/gagan-professional-picture.png" />
+{% endblock %}
+
+{% block content %}
+    <section class="cs-hero" data-theme="dark" aria-labelledby="tst-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__blob hero__blob--a"></span>
+        <span class="hero__blob hero__blob--b"></span>
+      </div>
+
+      <div class="container cs-hero__inner">
+        <span class="paren">Client testimonials</span>
+        <h1 class="cs-hero__title" id="tst-title">What clients say.</h1>
+        <p class="two-tone">
+          Feedback from the founders, teams and product owners I have built software with.
+          <span>In their words, unedited.</span>
+        </p>
+        <div class="cs-hero__cta">
+          <a href="{% url 'client-feedback-form' %}" class="btn" data-magnetic>
+            <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
+            Share your feedback
+          </a>
+          <a href="/#projects" class="btn btn--glass" data-magnetic>
+            <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+            Projects
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tst" data-theme="light" aria-labelledby="tst-list-title">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="h2" id="tst-list-title" data-reveal="mask">Testimonials</h2>
+          <span class="paren" data-reveal data-delay=".2s">{{ testimonials|length|stringformat:"02d" }} {% if testimonials|length == 1 %}testimonial{% else %}testimonials{% endif %}</span>
+        </div>
+
+        {% if thanks %}
+        <p class="notice" role="status">
+          <i class="fa-solid fa-check" aria-hidden="true"></i>
+          Thank you. Your feedback is saved and shown below.
+        </p>
+        {% endif %}
+
+        {% if testimonials %}
+        <div class="tslider" data-slider data-autoplay="5000">
+          <div
+            class="tslider__track"
+            data-slider-track
+            tabindex="0"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Client testimonials"
+            data-reveal-stagger="90"
+          >
+            {% for t in testimonials %}
+            <article class="tcard" data-slide role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ testimonials|length|add:1 }}">
+              <div class="tcard__inner">
+                <span class="tcard__mark" aria-hidden="true">&ldquo;</span>
+                <blockquote class="tcard__quote">
+                  <p>{{ t.feedback|linebreaksbr }}</p>
+                </blockquote>
+                <footer class="tcard__foot">
+                  <span class="tcard__avatar" aria-hidden="true">{{ t.name|slice:":1"|upper }}</span>
+                  <div class="tcard__who">
+                    <cite class="tcard__name">{{ t.name }}</cite>
+                    {% if t.byline %}<span class="tcard__role">{{ t.byline }}</span>{% endif %}
+                  </div>
+                  <span class="paren tcard__date">{{ t.created_at|date:"M Y" }}</span>
+                </footer>
+              </div>
+            </article>
+            {% endfor %}
+
+            <!-- Closing card: an invitation to add the next testimonial -->
+            <article class="tcard tcard--cta" data-slide role="group" aria-roledescription="slide" aria-label="{{ testimonials|length|add:1 }} of {{ testimonials|length|add:1 }}">
+              <div class="tcard__inner">
+                <span class="tcard__mark" aria-hidden="true">&ldquo;</span>
+                <h3 class="tcard__cta-title">Worked with me?</h3>
+                <p class="tcard__cta-text">Add your voice. It takes a minute and appears here straight away.</p>
+                <footer class="tcard__foot tcard__foot--cta">
+                  <a href="{% url 'client-feedback-form' %}" class="btn">
+                    <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
+                    Share your feedback
+                  </a>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+          <!-- Controls sit centred: the floating WhatsApp / Contact buttons
+               own the bottom-right corner of the screen. -->
+          <div class="tslider__bar" data-reveal data-delay=".2s">
+            <span class="paren tslider__count" data-slider-count>01 / {{ testimonials|length|add:1|stringformat:"02d" }}</span>
+            <button type="button" class="icon-btn tslider__btn tslider__btn--prev" data-slider-prev aria-label="Previous testimonial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div class="tslider__dots" data-slider-dots role="group" aria-label="Choose a testimonial"></div>
+            <button type="button" class="icon-btn tslider__btn tslider__btn--next" data-slider-next aria-label="Next testimonial">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+        {% else %}
+        <div class="tempty" data-reveal>
+          <span class="tempty__mark" aria-hidden="true">&ldquo;</span>
+          <h3 class="tempty__title">No testimonials yet.</h3>
+          <p class="tempty__text">
+            Feedback submitted through the client form shows up here. If we have worked together, I would love to hear how it went.
+          </p>
+          <a href="{% url 'client-feedback-form' %}" class="btn btn--ink" data-magnetic>
+            <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
+            Be the first to share feedback
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+{% endblock %}

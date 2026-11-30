@@ -123,7 +123,8 @@ NAME_LINK_MESSAGE = "Please enter a real name without any links or URLs."
 # ---------------------------------------------------------------------------
 
 # Explicit link syntaxes: real schemes plus obfuscated "hxxp://" variants.
-_SCHEME_RE = re.compile(r"\b(?:h[a-z]{2,3}|ftp|ftps|sftp|mailto|tel)\s*:\s*/*", re.I)
+# {2,4} so "https" and "hxxps" match as well as "http" / "hxxp".
+_SCHEME_RE = re.compile(r"\b(?:h[a-z]{2,4}|ftp|ftps|sftp|mailto|tel)\s*:\s*/*", re.I)
 # "www." / "www2." prefixes.
 _WWW_RE = re.compile(r"\bwww\d{0,3}\s*\.", re.I)
 # Markdown "[text](...)" and BBCode "[url=...]" / "[link=...]" link syntax.
