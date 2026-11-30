@@ -369,152 +369,155 @@
   })()
 
   /* ------------------------------------------------------------------
-     Contact form: posts to Django, which emails the lead (no storage)
+     Spam policy: a mirror of portfolio/spam_filter.py for instant
+     feedback. The server re-checks everything, so this list only has
+     to be good enough to catch honest mistakes; keep it roughly in
+     sync with the Python tables, which are the source of truth.
+     Shared by the contact form and the client feedback form.
      ------------------------------------------------------------------ */
-  ;(function contactForm() {
-    const form = document.getElementById('contactForm')
+  const spamPolicy = (function () {
+    const MAX_MESSAGE_LENGTH = 4000
+
+    const LINK_TLDS = new Set([
+      'com', 'net', 'org', 'info', 'biz', 'edu', 'gov', 'io', 'co', 'ai',
+      'app', 'dev', 'me', 'tv', 'cc', 'gg', 'to', 'ly', 'us', 'uk', 'in',
+      'ca', 'au', 'de', 'fr', 'it', 'es', 'nl', 'ru', 'cn', 'jp', 'br',
+      'sg', 'ae', 'eu', 'xyz', 'online', 'site', 'website', 'shop', 'store',
+      'tech', 'top', 'club', 'live', 'pro', 'vip', 'work', 'space', 'fun',
+      'icu', 'buzz', 'world', 'company', 'agency', 'digital', 'marketing',
+      'services', 'solutions', 'media', 'email', 'link', 'click', 'expert',
+      'guru', 'finance', 'life',
+    ])
+
+    const SPAM_TERMS = [
+      'seo', 'search engine optimization', 'search engine optimisation',
+      'seo services', 'seo expert', 'seo specialist', 'seo agency',
+      'seo company', 'backlink', 'backlinks', 'link building', 'link exchange',
+      'do follow', 'dofollow', 'off page', 'off-page', 'on page', 'on-page',
+      'domain authority', 'domain rating', 'page rank', 'pagerank',
+      'google ranking', 'rank on google', 'rank your website', 'rank higher',
+      'ranking on google', 'first page of google', 'top of google',
+      'number one on google', 'improve your ranking', 'improve your website',
+      'boost your ranking', 'search ranking', 'increase traffic',
+      'website traffic', 'web traffic', 'organic traffic', 'drive traffic',
+      'increase sales', 'boost sales', 'increase your sales',
+      'increase your revenue', 'grow your business online', 'digital marketing',
+      'social media marketing', 'smm panel', 'lead generation',
+      'generate leads', 'b2b leads', 'bulk email', 'cold email',
+      'email marketing', 'mass email', 'ppc', 'pay per click', 'google ads',
+      'meta ads', 'facebook ads', 'run ads for you', 'web design services',
+      'web development services', 'website development company',
+      'we noticed your website', 'i visited your website',
+      'came across your website', 'found your website', 'your website ranking',
+      'make money online', 'earn money online', 'work from home',
+      'passive income', 'investment opportunity', 'guaranteed returns',
+      'double your money', 'crypto', 'cryptocurrency', 'bitcoin', 'forex',
+      'casino', 'betting', 'viagra', 'cialis', 'payday loan', 'loan offer',
+      'limited time offer', 'special offer', 'act now', 'click here',
+      'affordable price', 'cheapest price', 'best price guaranteed',
+    ]
+
+    // Canned contact-form spam sentences (matched as whole phrases, tolerant
+    // of punctuation/spacing). Mirrors SPAM_PHRASES in spam_filter.py.
+    const SPAM_PHRASES = [
+      'i would like more information',
+      'i would like to get more information',
+      'i would like to know more',
+      'contact me by email',
+      'contact me by e mail',
+      'contact me via email',
+      'please get back to me by email',
+      'reply to me by email',
+      'get back to me as soon as possible',
+    ]
+
+    const LINK_MESSAGE =
+      'Please remove any website links or URLs from your message. ' +
+      'You can share links after we connect.'
+    const SPAM_MESSAGE =
+      "Your message looks like automated or promotional spam, which this " +
+      "form doesn't accept. Please write a genuine enquiry in your own words."
+    const TOO_LONG_MESSAGE =
+      'Your message is too long. Please keep it under 4000 characters.'
+    const NAME_LINK_MESSAGE =
+      'Please enter a real name without any links or URLs.'
+
+    const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const spamRe = new RegExp(
+      '\\b(?:' +
+        SPAM_TERMS.map((t) => t.split(' ').map(escapeRe).join('\\s+')).join('|') +
+        ')\\b',
+      'i'
+    )
+    // Phrases: reduce each to alphanumeric words joined by "any non-word run"
+    // so "e-mail", "e mail" and "email" all match. \b (not lookbehind) keeps
+    // this valid on older browsers; phrases start/end with word chars anyway.
+    const phraseRe = new RegExp(
+      '\\b(?:' +
+        SPAM_PHRASES.map((p) =>
+          (p.toLowerCase().match(/[a-z0-9]+/g) || []).join('[\\W_]+')
+        ).join('|') +
+        ')\\b',
+      'i'
+    )
+
+    const schemeRe = /\b(?:h[a-z]{2,4}|ftp|ftps|sftp|mailto|tel)\s*:\s*\/*/i
+    const wwwRe = /\bwww\d{0,3}\s*\./i
+    const markupLinkRe = /\]\s*\(\s*\S+\s*\)|\[\s*(?:url|link)\b/i
+    const emailRe = /[\w.+-]+@[\w-]+\.[\w.-]+/gi
+    const domainRe = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24})\b/gi
+    const dotObfRe =
+      /\s*(?:\[\s*\.?\s*\]|\(\s*(?:dot|\.)\s*\)|\{\s*dot\s*\}|\bd0t\b|\bdot\b)\s*/gi
+
+    function containsLink(text) {
+      if (!text) return false
+      if (schemeRe.test(text) || wwwRe.test(text) || markupLinkRe.test(text)) {
+        return true
+      }
+      const scrubbed = text.replace(emailRe, ' ').replace(dotObfRe, '.')
+      domainRe.lastIndex = 0
+      let m
+      while ((m = domainRe.exec(scrubbed)) !== null) {
+        if (LINK_TLDS.has(m[1].toLowerCase())) return true
+      }
+      return false
+    }
+
+    function containsSpamTerms(text) {
+      return !!text && spamRe.test(text)
+    }
+
+    function containsSpamPhrase(text) {
+      return !!text && phraseRe.test(text)
+    }
+
+    // Returns { field, message } for the first broken rule, or null.
+    function screen(name, message) {
+      if (containsLink(name)) return { field: 'name', message: NAME_LINK_MESSAGE }
+      const msg = (message || '').trim()
+      if (msg.length > MAX_MESSAGE_LENGTH) return { field: 'message', message: TOO_LONG_MESSAGE }
+      if (containsLink(msg)) return { field: 'message', message: LINK_MESSAGE }
+      if (containsSpamTerms(msg) || containsSpamPhrase(msg)) {
+        return { field: 'message', message: SPAM_MESSAGE }
+      }
+      return null
+    }
+
+    return { screen }
+  })()
+
+  /* ------------------------------------------------------------------
+     Ajax form: posts FormData to Django and puts each error against the
+     right input. The server answers {status, field, message}; `fields`
+     lists the input ids it may name, anything else lands on #form-error.
+     ------------------------------------------------------------------ */
+  function bindAjaxForm(opts) {
+    const form = document.getElementById(opts.formId)
     if (!form) return
 
-    const btn = document.getElementById('cbtn')
+    const btn = document.getElementById(opts.btnId)
     const btnLabel = btn ? btn.querySelector('.btn__label') : null
-    const fields = ['name', 'email', 'message']
-
-    /* ----------------------------------------------------------------
-       Spam policy: a mirror of portfolio/spam_filter.py for instant
-       feedback. The server re-checks everything, so this list only has
-       to be good enough to catch honest mistakes; keep it roughly in
-       sync with the Python tables, which are the source of truth.
-       ---------------------------------------------------------------- */
-    const spamPolicy = (function () {
-      const MAX_MESSAGE_LENGTH = 4000
-
-      const LINK_TLDS = new Set([
-        'com', 'net', 'org', 'info', 'biz', 'edu', 'gov', 'io', 'co', 'ai',
-        'app', 'dev', 'me', 'tv', 'cc', 'gg', 'to', 'ly', 'us', 'uk', 'in',
-        'ca', 'au', 'de', 'fr', 'it', 'es', 'nl', 'ru', 'cn', 'jp', 'br',
-        'sg', 'ae', 'eu', 'xyz', 'online', 'site', 'website', 'shop', 'store',
-        'tech', 'top', 'club', 'live', 'pro', 'vip', 'work', 'space', 'fun',
-        'icu', 'buzz', 'world', 'company', 'agency', 'digital', 'marketing',
-        'services', 'solutions', 'media', 'email', 'link', 'click', 'expert',
-        'guru', 'finance', 'life',
-      ])
-
-      const SPAM_TERMS = [
-        'seo', 'search engine optimization', 'search engine optimisation',
-        'seo services', 'seo expert', 'seo specialist', 'seo agency',
-        'seo company', 'backlink', 'backlinks', 'link building', 'link exchange',
-        'do follow', 'dofollow', 'off page', 'off-page', 'on page', 'on-page',
-        'domain authority', 'domain rating', 'page rank', 'pagerank',
-        'google ranking', 'rank on google', 'rank your website', 'rank higher',
-        'ranking on google', 'first page of google', 'top of google',
-        'number one on google', 'improve your ranking', 'improve your website',
-        'boost your ranking', 'search ranking', 'increase traffic',
-        'website traffic', 'web traffic', 'organic traffic', 'drive traffic',
-        'increase sales', 'boost sales', 'increase your sales',
-        'increase your revenue', 'grow your business online', 'digital marketing',
-        'social media marketing', 'smm panel', 'lead generation',
-        'generate leads', 'b2b leads', 'bulk email', 'cold email',
-        'email marketing', 'mass email', 'ppc', 'pay per click', 'google ads',
-        'meta ads', 'facebook ads', 'run ads for you', 'web design services',
-        'web development services', 'website development company',
-        'we noticed your website', 'i visited your website',
-        'came across your website', 'found your website', 'your website ranking',
-        'make money online', 'earn money online', 'work from home',
-        'passive income', 'investment opportunity', 'guaranteed returns',
-        'double your money', 'crypto', 'cryptocurrency', 'bitcoin', 'forex',
-        'casino', 'betting', 'viagra', 'cialis', 'payday loan', 'loan offer',
-        'limited time offer', 'special offer', 'act now', 'click here',
-        'affordable price', 'cheapest price', 'best price guaranteed',
-      ]
-
-      // Canned contact-form spam sentences (matched as whole phrases, tolerant
-      // of punctuation/spacing). Mirrors SPAM_PHRASES in spam_filter.py.
-      const SPAM_PHRASES = [
-        'i would like more information',
-        'i would like to get more information',
-        'i would like to know more',
-        'contact me by email',
-        'contact me by e mail',
-        'contact me via email',
-        'please get back to me by email',
-        'reply to me by email',
-        'get back to me as soon as possible',
-      ]
-
-      const LINK_MESSAGE =
-        'Please remove any website links or URLs from your message. ' +
-        'You can share links after we connect.'
-      const SPAM_MESSAGE =
-        "Your message looks like automated or promotional spam, which this " +
-        "form doesn't accept. Please write a genuine enquiry in your own words."
-      const TOO_LONG_MESSAGE =
-        'Your message is too long. Please keep it under 4000 characters.'
-      const NAME_LINK_MESSAGE =
-        'Please enter a real name without any links or URLs.'
-
-      const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const spamRe = new RegExp(
-        '\\b(?:' +
-          SPAM_TERMS.map((t) => t.split(' ').map(escapeRe).join('\\s+')).join('|') +
-          ')\\b',
-        'i'
-      )
-      // Phrases: reduce each to alphanumeric words joined by "any non-word run"
-      // so "e-mail", "e mail" and "email" all match. \b (not lookbehind) keeps
-      // this valid on older browsers; phrases start/end with word chars anyway.
-      const phraseRe = new RegExp(
-        '\\b(?:' +
-          SPAM_PHRASES.map((p) =>
-            (p.toLowerCase().match(/[a-z0-9]+/g) || []).join('[\\W_]+')
-          ).join('|') +
-          ')\\b',
-        'i'
-      )
-
-      const schemeRe = /\b(?:h[a-z]{2,3}|ftp|ftps|sftp|mailto|tel)\s*:\s*\/*/i
-      const wwwRe = /\bwww\d{0,3}\s*\./i
-      const markupLinkRe = /\]\s*\(\s*\S+\s*\)|\[\s*(?:url|link)\b/i
-      const emailRe = /[\w.+-]+@[\w-]+\.[\w.-]+/gi
-      const domainRe = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24})\b/gi
-      const dotObfRe =
-        /\s*(?:\[\s*\.?\s*\]|\(\s*(?:dot|\.)\s*\)|\{\s*dot\s*\}|\bd0t\b|\bdot\b)\s*/gi
-
-      function containsLink(text) {
-        if (!text) return false
-        if (schemeRe.test(text) || wwwRe.test(text) || markupLinkRe.test(text)) {
-          return true
-        }
-        const scrubbed = text.replace(emailRe, ' ').replace(dotObfRe, '.')
-        domainRe.lastIndex = 0
-        let m
-        while ((m = domainRe.exec(scrubbed)) !== null) {
-          if (LINK_TLDS.has(m[1].toLowerCase())) return true
-        }
-        return false
-      }
-
-      function containsSpamTerms(text) {
-        return !!text && spamRe.test(text)
-      }
-
-      function containsSpamPhrase(text) {
-        return !!text && phraseRe.test(text)
-      }
-
-      // Returns { field, message } for the first broken rule, or null.
-      function screen(name, message) {
-        if (containsLink(name)) return { field: 'name', message: NAME_LINK_MESSAGE }
-        const msg = (message || '').trim()
-        if (msg.length > MAX_MESSAGE_LENGTH) return { field: 'message', message: TOO_LONG_MESSAGE }
-        if (containsLink(msg)) return { field: 'message', message: LINK_MESSAGE }
-        if (containsSpamTerms(msg) || containsSpamPhrase(msg)) {
-          return { field: 'message', message: SPAM_MESSAGE }
-        }
-        return null
-      }
-
-      return { screen }
-    })()
+    const fields = opts.fields
 
     function setLabel(text) {
       if (btnLabel) btnLabel.textContent = text
@@ -554,22 +557,22 @@
       })
     })
 
+    const value = (id) => ((document.getElementById(id) || {}).value || '')
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
       clearErrors()
 
-      // Spam policy (mirrors the server). Blocks links/URLs and SEO/marketing
-      // outreach before a request is ever sent.
-      const nameVal = (document.getElementById('name') || {}).value || ''
-      const messageVal = (document.getElementById('message') || {}).value || ''
-      const violation = spamPolicy.screen(nameVal, messageVal)
+      // Client-side checks first (spam policy etc.): no request is sent
+      // for a submission the server would reject anyway.
+      const violation = opts.screen ? opts.screen(value) : null
       if (violation) {
-        showError(violation.field, violation.message)
+        showError(fields.includes(violation.field) ? violation.field : 'form', violation.message)
         return
       }
 
       if (btn) btn.disabled = true
-      setLabel('Sending')
+      setLabel(opts.busyLabel)
 
       try {
         const res = await fetch(form.action, {
@@ -583,6 +586,7 @@
 
         if (res.ok) {
           form.reset()
+          form.dispatchEvent(new Event('ajaxform:success'))
           if (modal) modal.open()
         } else {
           const field = data.field || 'form'
@@ -593,9 +597,303 @@
         showError('form', 'Network error. Please check your connection and try again.')
       } finally {
         if (btn) btn.disabled = false
-        setLabel('Send message')
+        setLabel(opts.idleLabel)
       }
     })
+  }
+
+  /* Contact form (home page): Django emails the lead, nothing is stored. */
+  bindAjaxForm({
+    formId: 'contactForm',
+    btnId: 'cbtn',
+    fields: ['name', 'email', 'message'],
+    idleLabel: 'Send message',
+    busyLabel: 'Sending',
+    screen: (v) => spamPolicy.screen(v('name'), v('message')),
+  })
+
+  /* Client feedback form: Django stores the testimonial. The server's
+     policy also keeps links out of the designation/company fields. */
+  bindAjaxForm({
+    formId: 'feedbackForm',
+    btnId: 'fbtn',
+    fields: ['name', 'designation', 'company', 'feedback'],
+    idleLabel: 'Submit feedback',
+    busyLabel: 'Saving',
+    screen: (v) => {
+      const hit = spamPolicy.screen(v('name'), v('feedback'))
+      if (!hit) return null
+      return { field: hit.field === 'message' ? 'feedback' : hit.field, message: hit.message }
+    },
+  })
+
+  /* ------------------------------------------------------------------
+     Character counter: <span data-count-for="textareaId">0 / 1500</span>
+     ------------------------------------------------------------------ */
+  $$('[data-count-for]').forEach((out) => {
+    const input = document.getElementById(out.dataset.countFor)
+    if (!input) return
+    const max = parseInt(input.getAttribute('maxlength'), 10) || 0
+    const update = () => {
+      const n = input.value.length
+      out.textContent = max ? `${n} / ${max}` : String(n)
+      out.classList.toggle('is-near', max > 0 && n >= max * 0.9 && n < max)
+      out.classList.toggle('is-full', max > 0 && n >= max)
+    }
+    input.addEventListener('input', update)
+    input.addEventListener('change', update) // programmatic fills, autofill
+    input.form && input.form.addEventListener('ajaxform:success', update)
+    update()
+  })
+
+  /* ------------------------------------------------------------------
+     Testimonial slider. The track is a native scroll-snap row, so touch,
+     trackpads and the keyboard already scroll it. This adds mouse
+     dragging, keeps the active card, dots and counter in step, and
+     autoplays.
+
+     Autoplay never switches itself off. It pauses while the mouse rests
+     on the cards, while a card is pressed or dragged, while keyboard
+     focus is inside the slider, and while the slider or the tab is out
+     of sight, then carries on from where it was. A manual move restarts
+     the countdown from the new card. With reduced motion it still
+     advances, as an instant cut instead of a glide.
+     ------------------------------------------------------------------ */
+  ;(function testimonialSlider() {
+    const slider = $('[data-slider]')
+    if (!slider) return
+    const track = $('[data-slider-track]', slider)
+    const slides = track ? $$('[data-slide]', track) : []
+    if (!track || !slides.length) return
+
+    const dotsWrap = $('[data-slider-dots]', slider)
+    const counter = $('[data-slider-count]', slider)
+    const prevBtn = $('[data-slider-prev]', slider)
+    const nextBtn = $('[data-slider-next]', slider)
+    const n = slides.length
+    const autoMs = n > 1 ? (parseInt(slider.dataset.autoplay, 10) || 0) : 0
+    const pad = (k) => String(k).padStart(2, '0')
+    const wrap = (k) => ((k % n) + n) % n
+    const clamp = (k) => Math.max(0, Math.min(n - 1, k))
+    let index = -1
+
+    /* Dots, one per card */
+    const dots = !dotsWrap ? [] : slides.map((_, i) => {
+      const dot = document.createElement('button')
+      dot.type = 'button'
+      dot.className = 'tslider__dot'
+      dot.setAttribute('aria-label', `Show testimonial ${i + 1} of ${n}`)
+      dot.appendChild(document.createElement('span'))
+      dot.addEventListener('click', () => goTo(i))
+      dotsWrap.appendChild(dot)
+      return dot
+    })
+
+    function setActive(i) {
+      if (i === index) return
+      index = i
+      slides.forEach((s, k) => s.classList.toggle('is-active', k === i))
+      dots.forEach((d, k) => {
+        d.classList.toggle('is-active', k === i)
+        if (k === i) d.setAttribute('aria-current', 'true')
+        else d.removeAttribute('aria-current')
+      })
+      if (counter) counter.textContent = `${pad(i + 1)} / ${pad(n)}`
+    }
+
+    /* Moving between cards */
+    // Scroll position that puts card i in the middle of the track.
+    const centreOf = (i) => slides[i].offsetLeft - (track.clientWidth - slides[i].offsetWidth) / 2
+    function nearest() {
+      const mid = track.scrollLeft + track.clientWidth / 2
+      let best = 0
+      let bestDist = Infinity
+      slides.forEach((s, i) => {
+        const d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid)
+        if (d < bestDist) { bestDist = d; best = i }
+      })
+      return best
+    }
+
+    // While the slider glides itself, the centre observer below would report
+    // every card it passes; it is ignored until the glide settles.
+    let gliding = false
+    let glideTimer = null
+    function glideTo(i, instant) {
+      gliding = true
+      clearTimeout(glideTimer)
+      glideTimer = setTimeout(() => { gliding = false }, instant ? 80 : 1200)
+      track.scrollTo({ left: centreOf(i), behavior: instant || prefersReduced ? 'auto' : 'smooth' })
+    }
+
+    function goTo(i, instant) {
+      i = wrap(i)
+      glideTo(i, instant)
+      setActive(i)
+      restart()
+    }
+
+    /* Autoplay: a countdown that can be held for several reasons at once */
+    const holds = new Set()
+    let timer = null
+    let remaining = autoMs
+    let deadline = 0
+
+    function sync() {
+      if (!autoMs) return
+      const run = holds.size === 0
+      slider.classList.toggle('is-paused', !run)
+      if (run && !timer) {
+        deadline = performance.now() + remaining
+        timer = setTimeout(() => { timer = null; goTo(index + 1) }, remaining)
+      } else if (!run && timer) {
+        clearTimeout(timer)
+        timer = null
+        remaining = Math.max(0, deadline - performance.now())
+      }
+    }
+
+    function restart() {
+      if (!autoMs) return
+      clearTimeout(timer)
+      timer = null
+      remaining = autoMs
+      // Restart the active dot's fill so it tracks the fresh countdown.
+      const fill = dots[index] && dots[index].firstElementChild
+      if (fill) { fill.style.animation = 'none'; void fill.offsetWidth; fill.style.animation = '' }
+      sync()
+    }
+
+    const hold = (reason, on) => {
+      if (on) holds.add(reason)
+      else holds.delete(reason)
+      sync()
+    }
+
+    if (autoMs) {
+      slider.style.setProperty('--auto-ms', `${autoMs}ms`)
+      slider.classList.add('is-auto')
+    }
+
+    // Resting the mouse on the cards pauses, so a long one can be read.
+    // Touch never pauses this way (a tap has no matching "leave").
+    track.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold('hover', true) })
+    track.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hold('hover', false) })
+
+    // Keyboard focus inside the slider pauses; a mouse click on an arrow
+    // or dot leaves focus behind but must not.
+    const keyboardFocus = (el) => { try { return el.matches(':focus-visible') } catch (_) { return false } }
+    slider.addEventListener('focusin', (e) => hold('focus', keyboardFocus(e.target)))
+    slider.addEventListener('focusout', (e) => { if (!slider.contains(e.relatedTarget)) hold('focus', false) })
+
+    if (document.hidden) holds.add('tab')
+    document.addEventListener('visibilitychange', () => hold('tab', document.hidden))
+
+    /* Mouse drag. Touch and trackpads scroll the track natively. */
+    let drag = null
+    let dragging = false
+    let swallowClick = false
+    track.addEventListener('dragstart', (e) => e.preventDefault())
+    track.addEventListener('pointerdown', (e) => {
+      hold('press', true)
+      if (e.pointerType !== 'mouse' || e.button !== 0) return
+      drag = { id: e.pointerId, x: e.clientX, left: track.scrollLeft, from: index }
+    })
+    track.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const dx = e.clientX - drag.x
+      if (!dragging) {
+        if (Math.abs(dx) < 6) return
+        dragging = true
+        track.setPointerCapture(e.pointerId)
+        track.classList.add('is-dragging')
+        const sel = window.getSelection && window.getSelection()
+        if (sel) sel.removeAllRanges()
+      }
+      track.scrollLeft = drag.left - dx
+    })
+    // On window, so a press released outside the track still lets go.
+    function release(e) {
+      hold('press', false)
+      if (!drag || e.pointerId !== drag.id) return
+      if (dragging) {
+        const dx = e.type === 'pointerup' ? e.clientX - drag.x : 0
+        let target = nearest()
+        // A short flick still moves one card.
+        if (target === drag.from && Math.abs(dx) > 50) target = clamp(drag.from + (dx < 0 ? 1 : -1))
+        dragging = false
+        swallowClick = true
+        setTimeout(() => { swallowClick = false }, 0)
+        goTo(target)
+        // Snapping stays off until the glide lands, or it would jump first.
+        setTimeout(() => { if (!dragging) track.classList.remove('is-dragging') }, prefersReduced ? 0 : 650)
+      }
+      drag = null
+    }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    // A drag that ends over the closing card's link must not follow it.
+    track.addEventListener('click', (e) => {
+      if (!swallowClick) return
+      e.preventDefault()
+      e.stopPropagation()
+      swallowClick = false
+    }, true)
+
+    /* Buttons and keyboard */
+    if (prevBtn) prevBtn.addEventListener('click', () => goTo(index - 1))
+    if (nextBtn) nextBtn.addEventListener('click', () => goTo(index + 1))
+    track.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: n - 1 }[e.key]
+      if (to === undefined) return
+      e.preventDefault()
+      goTo(to)
+    })
+
+    /* Swipes and trackpad scrolls: the card under the track's centre line
+       becomes active. The observer's root is shrunk to a thin strip down
+       the middle, so a neighbour that is mostly visible never counts. */
+    function adopt(i) {
+      if (i === index) return
+      setActive(i)
+      restart()
+    }
+    if (hasIO) {
+      const centre = new IntersectionObserver((entries) => {
+        if (gliding || dragging) return
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) adopt(slides.indexOf(entry.target))
+        })
+      }, { root: track, rootMargin: '0px -49% 0px -49%', threshold: 0 })
+      slides.forEach((s) => centre.observe(s))
+
+      // Count down only while at least a quarter of the slider is on screen.
+      holds.add('offscreen')
+      new IntersectionObserver(([entry]) => {
+        hold('offscreen', entry.intersectionRatio < 0.25)
+      }, { threshold: [0, 0.25] }).observe(slider)
+    }
+    // Where scrollend exists, settle on whatever card a scroll ended on.
+    track.addEventListener('scrollend', () => {
+      gliding = false
+      if (!dragging) adopt(nearest())
+    })
+
+    // Keep the active card centred when the width changes. Mobile browsers
+    // fire resize as the address bar slides, so only a real width change
+    // counts, and it never restarts the countdown.
+    let lastWidth = track.clientWidth
+    window.addEventListener('resize', () => {
+      if (track.clientWidth === lastWidth) return
+      lastWidth = track.clientWidth
+      glideTo(index, true)
+    })
+
+    setActive(0)
+    glideTo(0, true)
+    restart()
+    // The neighbours may now step back a little (scale only, never fade).
+    slider.classList.add('is-ready')
   })()
 
   /* ------------------------------------------------------------------

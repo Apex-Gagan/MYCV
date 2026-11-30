@@ -4,14 +4,32 @@
     {
       "name": "django-dev-8002",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$env:DJANGO_DEBUG='1'; $env:DJANGO_ENV='local'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8002"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:DJANGO_DEBUG='1'; $env:DJANGO_ENV='local'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8002"
+      ],
       "port": 8002
     },
     {
       "name": "django-prodlike-8003",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$env:DJANGO_ENV='local'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8003"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:DJANGO_ENV='local'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8003"
+      ],
       "port": 8003
+    },
+    {
+      "name": "django-dev-sqlite-8004",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:DJANGO_DEBUG='1'; $env:DJANGO_ENV='local'; $env:NEON_DB_DATABASE_URL='sqlite:///db_local.sqlite3'; $env:DATABASE_URL='sqlite:///db_local.sqlite3'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8004"
+      ],
+      "port": 8004
     }
   ]
 }

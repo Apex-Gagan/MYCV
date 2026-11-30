@@ -55,3 +55,30 @@ class Experience(models.Model):
     is_pursuing = models.BooleanField(default=True)
     def __str__(self):
         return f"{self.company} - {self.designation}"
+
+class Testimonial(models.Model):
+    """One client's feedback, submitted through /client-feedback-form.
+
+    Everything a visitor types lands here as-is (after the spam screen in
+    the view). ``is_published`` defaults to True so a new testimonial shows
+    on /client-testimonials straight away; untick it in the admin to hide a
+    submission without deleting it.
+    """
+
+    name = models.CharField(max_length=120)
+    designation = models.CharField(max_length=120, blank=True)
+    company = models.CharField(max_length=120, blank=True)
+    feedback = models.TextField()
+    is_published = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def byline(self):
+        """"Designation, Company" with whichever parts were filled in."""
+        return ", ".join(p for p in (self.designation.strip(), self.company.strip()) if p)
+
+    def __str__(self):
+        return f"{self.name}{' - ' + self.byline if self.byline else ''}"

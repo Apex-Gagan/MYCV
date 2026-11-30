@@ -1,0 +1,160 @@
+{% extends 'Base.html' %}
+{% load static %}
+{% block title %}Client feedback form | Gagandeep Singh{% endblock %}
+{% block canonical %}https://www.gagandeepsingh.in/client-feedback-form{% endblock %}
+{% block meta %}
+<meta name="robots" content="noindex, follow" />
+<meta name="description" content="Worked with Gagandeep Singh? Share a few lines about the experience. Your feedback appears on the client testimonials page." />
+<meta property="og:title" content="Client feedback form | Gagandeep Singh" />
+<meta property="og:site_name" content="Gagandeep Singh Portfolio" />
+<meta property="og:url" content="https://www.gagandeepsingh.in/client-feedback-form" />
+<meta property="og:description" content="Worked with Gagandeep Singh? Share a few lines about the experience." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://i.postimg.cc/gkxrBqxk/gagan-professional-picture.png" />
+{% endblock %}
+
+{% block content %}
+    <section class="cs-hero" data-theme="dark" aria-labelledby="fb-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__blob hero__blob--a"></span>
+        <span class="hero__blob hero__blob--b"></span>
+      </div>
+
+      <div class="container cs-hero__inner">
+        <span class="paren">Client feedback</span>
+        <h1 class="cs-hero__title" id="fb-title">Share your experience.</h1>
+        <p class="two-tone">
+          If we have worked together, a few honest lines about how it went help the next person decide.
+          <span>It takes about a minute.</span>
+        </p>
+        <div class="cs-hero__cta">
+          <a href="#feedback" class="btn" data-magnetic>
+            <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+            Write feedback
+          </a>
+          <a href="{% url 'client-testimonials' %}" class="btn btn--glass" data-magnetic>
+            <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
+            Read testimonials
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="feedback" class="fb" data-theme="light" aria-labelledby="fb-form-title">
+      <div class="container fb__grid">
+        <div class="fb__intro">
+          <span class="eyebrow" data-reveal>How it works</span>
+          <h2 class="h2" id="fb-form-title" data-reveal="mask" data-delay=".1s">Three fields, one minute.</h2>
+          <p class="lead" data-reveal data-delay=".15s">
+            Your name is the only thing I need. Add your role and company if you would like them shown next to your words.
+          </p>
+
+          <ol class="fb__steps" data-reveal-stagger="90">
+            <li class="fb__step">
+              <span class="fb__step-num">01</span>
+              <div>
+                <h3 class="fb__step-title">Tell me who you are</h3>
+                <p>Your name, plus a designation and company if you want them displayed.</p>
+              </div>
+            </li>
+            <li class="fb__step">
+              <span class="fb__step-num">02</span>
+              <div>
+                <h3 class="fb__step-title">Describe the work</h3>
+                <p>What we built, how the collaboration felt, and what the result was for you.</p>
+              </div>
+            </li>
+            <li class="fb__step">
+              <span class="fb__step-num">03</span>
+              <div>
+                <h3 class="fb__step-title">It goes live</h3>
+                <p>Your feedback appears on the <a href="{% url 'client-testimonials' %}">client testimonials</a> page right away.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <form
+          action="{% url 'client-feedback-form' %}"
+          method="post"
+          class="form"
+          id="feedbackForm"
+          data-theme="dark"
+          novalidate
+          data-reveal
+          data-delay=".1s"
+        >
+          {% csrf_token %}
+
+          <div class="field">
+            <label for="name">Name <span class="field__req" aria-hidden="true">*</span></label>
+            <input required type="text" name="name" id="name" autocomplete="name" maxlength="{{ field_max }}" placeholder="Your full name" value="{{ values.name }}"{% if error_field == 'name' %} class="has-error"{% endif %} />
+            <p id="name-error" class="field__error{% if error_field != 'name' %} d-none{% endif %}" role="alert">{% if error_field == 'name' %}{{ error_message }}{% endif %}</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="designation">Designation <span class="field__opt">optional</span></label>
+              <input type="text" name="designation" id="designation" autocomplete="organization-title" maxlength="{{ field_max }}" placeholder="Founder, CTO, Product lead" value="{{ values.designation }}"{% if error_field == 'designation' %} class="has-error"{% endif %} />
+              <p id="designation-error" class="field__error{% if error_field != 'designation' %} d-none{% endif %}" role="alert">{% if error_field == 'designation' %}{{ error_message }}{% endif %}</p>
+            </div>
+            <div class="field">
+              <label for="company">Company <span class="field__opt">optional</span></label>
+              <input type="text" name="company" id="company" autocomplete="organization" maxlength="{{ field_max }}" placeholder="Where you work" value="{{ values.company }}"{% if error_field == 'company' %} class="has-error"{% endif %} />
+              <p id="company-error" class="field__error{% if error_field != 'company' %} d-none{% endif %}" role="alert">{% if error_field == 'company' %}{{ error_message }}{% endif %}</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="feedback">Your feedback <span class="field__req" aria-hidden="true">*</span></label>
+            <textarea
+              required
+              name="feedback"
+              id="feedback"
+              rows="7"
+              minlength="{{ feedback_min }}"
+              maxlength="{{ feedback_max }}"
+              placeholder="What did we build together, and how did it go?"
+              {% if error_field == 'feedback' %}class="has-error"{% endif %}
+            >{{ values.feedback }}</textarea>
+            <div class="field__meta">
+              <p id="feedback-error" class="field__error{% if error_field != 'feedback' %} d-none{% endif %}" role="alert">{% if error_field == 'feedback' %}{{ error_message }}{% endif %}</p>
+              <span class="field__count" data-count-for="feedback" aria-live="polite">0 / {{ feedback_max }}</span>
+            </div>
+          </div>
+
+          <!-- Honeypot: hidden from people, filled in by bots. The server
+               silently drops any submission where this has a value. -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" name="website" id="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p id="form-error" class="form__error d-none" role="alert"></p>
+
+          <div class="form__foot">
+            <button type="submit" class="btn" id="fbtn" data-magnetic>
+              <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+              <span class="btn__label">Submit feedback</span>
+            </button>
+            <p class="form__note">Your name, role and feedback are saved and shown publicly on the testimonials page.</p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div id="myModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+      <div class="modal__card">
+        <div class="modal__check"><i class="fa-solid fa-check"></i></div>
+        <h3 id="modalTitle">Thank you</h3>
+        <p>Your feedback is saved and already live on the testimonials page. I appreciate you taking the time.</p>
+        <div class="modal__actions">
+          <a href="{% url 'client-testimonials' %}" class="btn">
+            <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
+            See it live
+          </a>
+          <button type="button" class="btn btn--white btn--plain" data-modal-close>Close</button>
+        </div>
+      </div>
+    </div>
+{% endblock %}

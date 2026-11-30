@@ -11,6 +11,16 @@ urlpatterns = [
     path("", Home.as_view(), name="home"),
     path("project/<slug:slug>", project_Details.as_view(), name="project"),
     path(
+        "client-feedback-form",
+        ClientFeedbackForm.as_view(),
+        name="client-feedback-form",
+    ),
+    path(
+        "client-testimonials",
+        ClientTestimonials.as_view(),
+        name="client-testimonials",
+    ),
+    path(
         "sitemap.xml",
         sitemap,
         {"sitemaps": sitemaps},

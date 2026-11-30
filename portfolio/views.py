@@ -1,14 +1,15 @@
 from datetime import datetime, timedelta, timezone
 
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
 
 from email_validator import EmailNotValidError, validate_email
 
 from .email import send_email
 from .models import *
-from .spam_filter import screen_submission
+from .spam_filter import contains_link, screen_submission
 
 
 def is_valid_email_address(email):
@@ -104,6 +105,134 @@ class project_Details(View):
 
         except Exception:
             raise Http404("Project not found")
+
+
+# Testimonial limits. Server-side enforcement; the form mirrors them with
+# maxlength attributes for instant feedback.
+FEEDBACK_MIN_LENGTH = 10
+FEEDBACK_MAX_LENGTH = 1500
+TESTIMONIAL_FIELD_MAX = 120
+
+
+class ClientFeedbackForm(View):
+    """/client-feedback-form: collect a client's feedback into Testimonial.
+
+    GET renders the form. The page's JavaScript posts FormData with an
+    ``X-Requested-With: XMLHttpRequest`` header and gets JSON back in the same
+    shape as the contact form ({"status": "success"} or {"status": "error",
+    "field", "message"}), so it can put each error against the right input.
+    A plain form post (JavaScript off, blocked, or not loaded) gets a normal
+    page instead: the form re-rendered with the error, or a redirect to the
+    testimonials page on success. Nobody ever lands on raw JSON.
+    """
+
+    template_name = "client_feedback_form.html"
+
+    def get(self, request):
+        return render(request, self.template_name, self._context())
+
+    def post(self, request):
+        wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+        # Honeypot: real visitors never see this field, bots fill everything.
+        # Answer as if it worked so the bot moves on, but store nothing.
+        if (request.POST.get("website") or "").strip():
+            return self._success(wants_json)
+
+        values = {
+            "name": (request.POST.get("name") or "").strip(),
+            "designation": (request.POST.get("designation") or "").strip(),
+            "company": (request.POST.get("company") or "").strip(),
+            "feedback": (request.POST.get("feedback") or "").strip(),
+        }
+
+        error = self._validate(values)
+        if error:
+            field, message = error
+            if wants_json:
+                return JsonResponse(
+                    {"status": "error", "field": field, "message": message}, status=400
+                )
+            return render(
+                request,
+                self.template_name,
+                self._context(values=values, error_field=field, error_message=message),
+                status=400,
+            )
+
+        Testimonial.objects.create(**values)
+        return self._success(wants_json)
+
+    @staticmethod
+    def _success(wants_json):
+        if wants_json:
+            return JsonResponse({"status": "success"}, status=200)
+        return redirect(f"{reverse('client-testimonials')}?thanks=1")
+
+    @staticmethod
+    def _validate(values):
+        """Return ``(field, message)`` for the first problem, or None."""
+        name = values["name"]
+        feedback = values["feedback"]
+
+        if not name:
+            return "name", "Please enter your name."
+        for field, label in (
+            ("name", "Name"),
+            ("designation", "Designation"),
+            ("company", "Company"),
+        ):
+            value = values[field]
+            if len(value) > TESTIMONIAL_FIELD_MAX:
+                return field, f"{label} must be {TESTIMONIAL_FIELD_MAX} characters or fewer."
+            if contains_link(value):
+                return field, f"Please enter a real {label.lower()} without any links or URLs."
+
+        if not feedback:
+            return "feedback", "Please write your feedback."
+        if len(feedback) < FEEDBACK_MIN_LENGTH:
+            return "feedback", "Please write a little more, at least a sentence."
+        if len(feedback) > FEEDBACK_MAX_LENGTH:
+            return (
+                "feedback",
+                f"Your feedback is too long. Please keep it under {FEEDBACK_MAX_LENGTH} characters.",
+            )
+
+        # Same link / promo-spam policy as the contact form. The screen reports
+        # the body as "message"; here that input is called "feedback".
+        spam = screen_submission(name=name, message=feedback)
+        if spam:
+            field, reason = spam
+            return ("feedback" if field == "message" else field), reason
+        return None
+
+    @staticmethod
+    def _context(values=None, error_field=None, error_message=None):
+        return {
+            "feedback_min": FEEDBACK_MIN_LENGTH,
+            "feedback_max": FEEDBACK_MAX_LENGTH,
+            "field_max": TESTIMONIAL_FIELD_MAX,
+            # Re-populates the inputs after a plain (non-JS) post is rejected.
+            "values": values or {},
+            "error_field": error_field,
+            "error_message": error_message,
+        }
+
+
+class ClientTestimonials(View):
+    """/client-testimonials: every published testimonial, newest first."""
+
+    def get(self, request):
+        testimonials = Testimonial.objects.filter(is_published=True)
+        return render(
+            request,
+            "client_testimonials.html",
+            {
+                "testimonials": testimonials,
+                # Set by the feedback form's non-JS redirect after a save.
+                "thanks": request.GET.get("thanks") == "1",
+            },
+        )
 
 
 class Robots(View):
