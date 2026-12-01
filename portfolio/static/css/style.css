@@ -59,8 +59,8 @@
   --fg-3:    rgba(255, 255, 255, .42);
   --line:    rgba(255, 255, 255, .12);
   --line-2:  rgba(255, 255, 255, .07);
-  --chip:    var(--graphite);
-  --chip-fg: #ffffff;
+  --chip:    var(--ink-3);
+  --chip-fg: #ffd9ca;
   --glass:   rgba(255, 255, 255, .08);
   --glass-hover: rgba(255, 255, 255, .14);
   --shadow:  0 24px 60px rgba(0, 0, 0, .5);
@@ -366,18 +366,28 @@ h1, h2, h3, h4, h5, h6,
 .pill:hover i { color: var(--accent); }
 
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* Tags carry a faint ember: a warm tint, a thin orange edge and a soft
+   orange glow underneath, brighter on hover. */
 .chip {
   display: inline-flex;
   align-items: center;
   height: 34px;
   padding: 0 .9rem;
   border-radius: var(--r-pill);
-  background: var(--chip);
+  border: 1px solid rgba(255, 107, 53, .38);
+  background: linear-gradient(180deg, rgba(255, 107, 53, .2), rgba(255, 107, 53, .06)), var(--chip);
   color: var(--chip-fg);
+  box-shadow: 0 6px 18px -10px rgba(255, 107, 53, .7), inset 0 1px 0 rgba(255, 140, 100, .22);
   font-family: var(--font-mono);
   font-size: .76rem;
   font-weight: 500;
   white-space: nowrap;
+  transition: border-color .25s var(--ease-out), box-shadow .25s var(--ease-out), color .25s var(--ease-out);
+}
+.chip:hover {
+  border-color: rgba(255, 107, 53, .65);
+  color: #fff;
+  box-shadow: 0 8px 24px -8px rgba(255, 107, 53, .8), inset 0 1px 0 rgba(255, 140, 100, .3);
 }
 
 /* Round icon button (nav menu, back to top) */
@@ -538,7 +548,9 @@ h1, h2, h3, h4, h5, h6,
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding-top: calc(var(--nav-gap) + var(--nav-h) + 3.5rem);
+  --hero-pt: calc(var(--nav-gap) + var(--nav-h) + 3.5rem);
+  --hero-fs: clamp(3.4rem, 9vw, 9.25rem);
+  padding-top: var(--hero-pt);
   padding-bottom: 2rem;
   overflow: hidden;
   background: var(--ink);
@@ -552,8 +564,7 @@ h1, h2, h3, h4, h5, h6,
   background:
     radial-gradient(55% 60% at 80% 8%, rgba(255, 107, 53, .09), transparent 70%),
     radial-gradient(50% 60% at 20% 100%, rgba(48, 48, 48, .6), transparent 70%),
-    radial-gradient(40% 50% at 95% 85%, rgba(48, 48, 48, .45), transparent 70%),
-    var(--ink);
+    radial-gradient(40% 50% at 95% 85%, rgba(48, 48, 48, .45), transparent 70%);
 }
 .hero__blob {
   position: absolute;
@@ -579,15 +590,63 @@ h1, h2, h3, h4, h5, h6,
   align-content: start;
   margin-top: .5rem;
 }
-.hero__title { color: #fff; }
-/* Each line sits in a clipped box so it can rise into view on load */
+/* Shrink to the name itself, so the diagonal split below runs corner to
+   corner across the text rather than across the whole column. */
+.hero__title { color: #fff; justify-self: start; }
+/* One box per line; positioned so the typewriter caret can sit inside it */
 .hero__title .line {
+  position: relative;
   display: block;
   overflow: hidden;
   padding-bottom: .08em;
   margin-bottom: -.08em;
 }
 .hero__title .line > span { display: block; }
+
+/* Name split diagonally: white top-left, orange bottom-right. Each line
+   paints its own part of one gradient that spans both lines (the top line
+   shows the upper part, the bottom line the lower), so the edge stays one
+   straight diagonal. The padding keeps descenders inside the painted box. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero__title .line > span {
+    padding-bottom: .1em;
+    margin-bottom: -.1em;
+    background-image: linear-gradient(to bottom right, #fff calc(50% - .5px), var(--accent) calc(50% + .5px));
+    background-size: 100% calc(200% - .1em);
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .hero__title .line + .line > span { background-position: 0 100%; }
+}
+
+/* Typewriter on load. index.js splits each .tw into letters and shows them
+   one at a time; hidden letters drop out of the gradient's text clip, so
+   the diagonal split is already in place as the name types out. Without
+   JS the fallback animation shows the whole name after a moment. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__title .tw { visibility: hidden; animation: tw-fallback 0s 3.5s forwards; }
+  .hero__title.tw-run .tw { animation: none; }
+  .hero__title .tw__c.is-on,
+  .hero__title.tw-done .tw { visibility: visible; }
+}
+@keyframes tw-fallback { to { visibility: visible; } }
+.tw-caret {
+  position: absolute;
+  top: .1em;
+  left: 0;
+  width: .06em;
+  height: .76em;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+/* After the last letter: three blinks, then it fades away */
+.tw-caret.is-done { animation: blink 1s steps(1) 3, tw-caret-out .4s var(--ease-out) 3s forwards; }
+@keyframes tw-caret-out { to { opacity: 0; } }
 .hero__aside {
   padding-top: clamp(.5rem, 2vw, 1.5rem);
   display: grid;
@@ -626,6 +685,142 @@ h1, h2, h3, h4, h5, h6,
 .hero .btn--glass { --btn-bg: rgba(255,255,255,.12); --btn-fg: #fff; --btn-ico-bg: #fff; --btn-ico-fg: var(--ink); }
 .hero .btn--glass:hover { background: rgba(255,255,255,.2); }
 
+/* Syntax colours for the floating snippets */
+.tok-k { color: var(--accent); }               /* keywords */
+.tok-p { color: rgba(255, 255, 255, .42); }    /* punctuation */
+
+/* Floating code layer. Pieces sit behind the copy, float on their own
+   loop and lean away from the pointer (index.js sets --px/--py, -1..1). */
+.hero__code {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Same width as .container, so --x lines up with the copy */
+  width: min(100% - 2 * var(--gutter), var(--container));
+  margin-inline: auto;
+  --px: 0;
+  --py: 0;
+  /* Free band above the hero buttons, measured from the bottom: under the
+     name on the left, under the contact row on the right. */
+  --bmin: 96px;
+  --lmax: calc(100vh - 226px - 1.88 * min(9vw, 9.25rem));
+  --rmax: calc(100vh - 620px);
+}
+/* Pieces hang from the bottom (--b, the preferred height) and are clamped
+   into that band, so short screens pull them down rather than over text. */
+.cf {
+  --zone: var(--lmax);
+  position: absolute;
+  left: var(--x);
+  bottom: clamp(var(--bmin), var(--b), calc(var(--zone) - var(--h, 58px)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: var(--o, 1);
+  rotate: var(--r, 0deg);
+  translate: calc(var(--px) * var(--z, 12) * -1px) calc(var(--py) * var(--z, 12) * -1px);
+  transition: translate 1.2s var(--ease-out);
+}
+.cf--far { --o: .55; filter: blur(.4px); }
+.cf--r { --zone: var(--rmax); }
+
+/* The </> mark: the one orange piece in the layer */
+.cf--tag {
+  --h: 116px;
+  width: 116px; height: 116px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #3a3a3a, var(--graphite) 55%, #2a2a2a);
+  border: 1px solid rgba(255, 107, 53, .28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 70px -12px rgba(255, 107, 53, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.cf__glyph {
+  font-family: var(--font-mono);
+  font-size: 2.5rem;
+  font-weight: 500;
+  letter-spacing: -.08em;
+  color: var(--accent);
+}
+
+/* Language tiles */
+.cf--logo {
+  width: 58px; height: 58px;
+  border-radius: 16px;
+  background: rgba(48, 48, 48, .6);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.cf--logo img { width: 26px; height: 26px; opacity: .88; }
+
+/* One-line snippets */
+.cf--snip {
+  --h: 34px;
+  height: 34px;
+  padding: 0 .85rem;
+  border-radius: 10px;
+  background: rgba(27, 27, 27, .82);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .35);
+  font-family: var(--font-mono);
+  font-size: .76rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .86);
+  white-space: nowrap;
+}
+
+/* Bare glyph, no tile */
+.cf--glyph {
+  --h: 44px;
+  font-family: var(--font-mono);
+  font-size: 1.7rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf {
+    animation:
+      cf-in 1s var(--ease-out) var(--in, 1s) backwards,
+      cf-float var(--dur, 8s) var(--ease-io) var(--in, 1s) infinite alternate;
+  }
+  .hero__code.is-paused .cf { animation-play-state: paused; }
+}
+@keyframes cf-in { from { opacity: 0; scale: .8; } }
+@keyframes cf-float {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-16px); }
+}
+
+/* Short or narrow two-column screens: drop the dim background pieces. */
+@media (min-width: 961px) and (max-height: 780px), (max-width: 1100px) {
+  .cf--far { display: none; }
+}
+
+/* ---------------------------------------------------------------
+   Code-glyph backdrop for homepage sections: a faint tiled pattern of
+   { } </> => ; that fades out from one corner (--cb-at) and drifts.
+   --------------------------------------------------------------- */
+/* clip, not hidden: the projects section's sticky cards need their
+   ancestors to stay non-scrolling. */
+.codebg { position: relative; isolation: isolate; overflow: clip; }
+.codebg::before {
+  content: "";
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../assets/svg/code-glyphs.svg") repeat 0 0 / 280px 280px;
+  -webkit-mask-image: radial-gradient(var(--cb-size, 85% 80%) at var(--cb-at, 85% 15%), #000 0%, rgba(0, 0, 0, .6) 50%, transparent 88%);
+          mask-image: radial-gradient(var(--cb-size, 85% 80%) at var(--cb-at, 85% 15%), #000 0%, rgba(0, 0, 0, .6) 50%, transparent 88%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .codebg::before { animation: codebg-drift 60s linear infinite alternate; }
+}
+@keyframes codebg-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(32px, -28px, 0); }
+}
+
 /* Entrance: the headline arrives first, the rest follows. */
 @media (prefers-reduced-motion: no-preference) {
   .hero__intro > .eyebrow, .hero__aside > *, .hero__foot > * {
@@ -633,12 +828,7 @@ h1, h2, h3, h4, h5, h6,
     transform: translateY(22px);
     animation: rise .9s var(--ease-out) forwards;
   }
-  .hero__title .line > span {
-    transform: translateY(110%);
-    animation: line-up 1.1s var(--ease-out) forwards;
-  }
-  .hero__title .line:nth-child(2) > span { animation-delay: .12s; }
-  .hero__intro > .eyebrow { animation-delay: .5s; }
+  .hero__intro > .eyebrow { animation-delay: .1s; }
   .hero__aside > :nth-child(1) { animation-delay: .25s; }
   .hero__aside > :nth-child(2) { animation-delay: .35s; }
   .hero__aside > :nth-child(3) { animation-delay: .45s; }
@@ -650,7 +840,6 @@ h1, h2, h3, h4, h5, h6,
   .hero__blob--c { animation: drift 26s var(--ease-io) infinite alternate; }
 }
 @keyframes rise { to { opacity: 1; transform: none; } }
-@keyframes line-up { to { transform: none; } }
 @keyframes drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to   { transform: translate3d(-6vw, 4vh, 0) scale(1.08); }
@@ -1712,6 +1901,20 @@ h1, h2, h3, h4, h5, h6,
   .nav__toggle { display: grid; width: 44px; height: 44px; }
 
   .hero__grid { grid-template-columns: 1fr; gap: 2.5rem; }
+  /* Single column leaves no empty band, so only the </> mark stays, parked
+     beside "Singh." (top = intro offset + one name line). */
+  .cf:not(.cf--keep) { display: none; }
+  .cf--tag {
+    --t: 52px;
+    left: auto;
+    right: var(--gutter);
+    bottom: auto;
+    /* Just below the top of the second line, clear of the descenders above */
+    top: calc(var(--hero-pt) + 2.81rem + .94 * var(--hero-fs) + 10px);
+    width: var(--t); height: var(--t);
+    border-radius: 15px;
+  }
+  .cf--tag .cf__glyph { font-size: 1.15rem; }
   .hero__aside .two-tone { text-align: left; }
   .hero__contact-row { justify-content: flex-start; }
   .hero__foot .paren-link { min-width: 0; width: 100%; }
@@ -1749,7 +1952,7 @@ h1, h2, h3, h4, h5, h6,
   .nav__brand span { font-size: .95rem; }
   .btn { height: 48px; font-size: .9rem; }
   .btn__ico { width: 36px; height: 36px; }
-  .hero { padding-top: calc(var(--nav-gap) + var(--nav-h) + 2.5rem); }
+  .hero { --hero-pt: calc(var(--nav-gap) + var(--nav-h) + 2.5rem); }
   .hero__foot .btn { flex: 1 1 auto; justify-content: flex-start; }
   .stackcard__body { grid-template-columns: auto minmax(0, 1fr); }
   .stackcard__arrow { display: none; }
