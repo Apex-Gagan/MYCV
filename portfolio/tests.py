@@ -1,4 +1,5 @@
-"""Tests for the client feedback form and the testimonials page.
+"""Tests for the client feedback form, the testimonials page and the pages
+that carry the React Bits components (home services grid, case study page).
 
 Run against SQLite so nothing touches the hosted database:
 
@@ -9,7 +10,7 @@ Run against SQLite so nothing touches the hosted database:
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Testimonial
+from .models import Project, Testimonial
 
 
 class TestimonialModelTests(TestCase):
@@ -198,3 +199,46 @@ class ClientTestimonialsPageTests(TestCase):
         self.assertContains(res, 'class="nav__link is-active">Client testimonials')
         home = self.client.get(reverse("client-feedback-form"))
         self.assertContains(home, 'class="nav__link">Client testimonials')
+
+
+def make_project(n):
+    return Project.objects.create(
+        title=f"Project {n}",
+        short_description=f"Short description {n}",
+        long_description=f"<p>Long description {n}</p>",
+        image=f"https://example.com/{n}.png",
+        live_link=f"https://example.com/{n}",
+        tools_used="Python, Django, PostgreSQL, React",
+        slug=f"project-{n}",
+    )
+
+
+class CaseStudyPageTests(TestCase):
+    def test_more_case_studies_lists_other_projects_only(self):
+        projects = [make_project(n) for n in range(1, 6)]
+        res = self.client.get(reverse("project", args=[projects[0].slug]))
+        self.assertEqual(res.status_code, 200)
+        more = list(res.context["more_projects"])
+        self.assertEqual(more, projects[1:4])
+        self.assertContains(res, "More case studies")
+        self.assertContains(res, 'href="/project/project-2"')
+        self.assertNotContains(res, 'class="chroma__card" href="/project/project-1"')
+
+    def test_single_project_has_no_more_section(self):
+        project = make_project(1)
+        res = self.client.get(reverse("project", args=[project.slug]))
+        self.assertEqual(res.status_code, 200)
+        self.assertNotContains(res, "More case studies")
+        # The closing call to action is always there.
+        self.assertContains(res, "Have a project in mind")
+
+
+class HomePageTests(TestCase):
+    def test_services_grid_and_cta_render(self):
+        make_project(1)
+        res = self.client.get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'id="services"')
+        self.assertContains(res, "data-bento")
+        self.assertContains(res, "Have a project in mind")
+        self.assertContains(res, "/static/js/bits.")

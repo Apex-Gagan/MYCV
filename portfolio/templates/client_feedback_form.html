@@ -68,7 +68,8 @@
               <span class="fb__step-num">03</span>
               <div>
                 <h3 class="fb__step-title">It goes live</h3>
-                <p>Your feedback appears on the <a href="{% url 'client-testimonials' %}">client testimonials</a> page right away.</p>
+                <p>Your feedback appears on the client testimonials page right away.</p>
+                <a class="pill fb__step-link" href="{% url 'client-testimonials' %}"><i class="fa-solid fa-arrow-right fa-ne"></i> Read testimonials</a>
               </div>
             </li>
           </ol>
@@ -81,6 +82,7 @@
           id="feedbackForm"
           data-theme="dark"
           novalidate
+          data-spotlight
           data-reveal
           data-delay=".1s"
         >
@@ -133,7 +135,7 @@
           <p id="form-error" class="form__error d-none" role="alert"></p>
 
           <div class="form__foot">
-            <button type="submit" class="btn" id="fbtn" data-magnetic>
+            <button type="submit" class="btn btn--star" id="fbtn" data-magnetic>
               <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
               <span class="btn__label">Submit feedback</span>
             </button>
