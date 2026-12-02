@@ -27,7 +27,7 @@
           <span>In their words, unedited.</span>
         </p>
         <div class="cs-hero__cta">
-          <a href="{% url 'client-feedback-form' %}" class="btn" data-magnetic>
+          <a href="{% url 'client-feedback-form' %}" class="btn btn--star" data-magnetic>
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Share your feedback
           </a>
@@ -66,7 +66,7 @@
           >
             {% for t in testimonials %}
             <article class="tcard" data-slide role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ testimonials|length|add:1 }}">
-              <div class="tcard__inner">
+              <div class="tcard__inner" data-spotlight>
                 <span class="tcard__mark" aria-hidden="true">&ldquo;</span>
                 <blockquote class="tcard__quote">
                   <p>{{ t.feedback|linebreaksbr }}</p>
@@ -127,4 +127,6 @@
         {% endif %}
       </div>
     </section>
+
+    {% include 'partials/cta_band.html' with theme='alt' %}
 {% endblock %}

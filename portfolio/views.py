@@ -100,6 +100,8 @@ class project_Details(View):
                     for tool in project.tools_used.split(",")
                     if tool.strip()
                 ],
+                # "More case studies" grid at the foot of the page.
+                "more_projects": Project.objects.exclude(pk=project.pk).order_by("pk")[:3],
             }
             return render(request, "project.html", data)
 

@@ -34,7 +34,7 @@
 
       <div class="container hero__grid">
         <div class="hero__intro">
-          <p class="eyebrow eyebrow--plain">Software developer</p>
+          <p class="eyebrow eyebrow--plain"><span class="shiny">Software developer</span></p>
           <h1 class="display hero__title" id="hero-title" data-typewriter><span class="line" aria-hidden="true"><span><span class="tw">Gagandeep</span></span></span><span class="line" aria-hidden="true"><span><span class="tw">Singh.</span></span></span><span class="sr-only">Gagandeep Singh.</span></h1>
         </div>
 
@@ -57,7 +57,7 @@
 
       <div class="container hero__foot">
         <div class="hero__cta">
-          <a href="#contact" class="btn" data-magnetic>
+          <a href="#contact" class="btn btn--star" data-magnetic>
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Contact
           </a>
@@ -87,21 +87,105 @@
         </div>
 
         <div class="fan" data-reveal-stagger="70">
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/python/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Python</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/django/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Django</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/postgresql/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>PostgreSQL</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/javascript/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>JavaScript</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/react/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>React</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/nextdotjs/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Next.js</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/docker/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Docker</span></div>
-          <div class="fan__card"><img src="https://cdn.simpleicons.org/tailwindcss/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Tailwind</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/python/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Python</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/django/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Django</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/postgresql/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>PostgreSQL</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/javascript/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>JavaScript</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/react/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>React</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/nextdotjs/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Next.js</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/docker/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Docker</span></div>
+          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/tailwindcss/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Tailwind</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services: a MagicBento grid (React Bits). bits.js runs the shared
+         spotlight, the proximity border glow and the hover tilt/particles. -->
+    <section id="services" class="services codebg" data-theme="alt" style="--cb-at: 100% 100%;" aria-labelledby="services-title">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="h2" id="services-title" data-reveal="mask">What I build</h2>
+          <span class="paren" data-reveal data-delay=".2s">06 services</span>
         </div>
 
-        <div class="stack__statement" data-reveal>
-          <p class="two-tone">
-            I start with the data model, then the API, then the interface.
-            <span>A clean schema and predictable endpoints are what keep a product cheap to change a year later.</span>
-          </p>
+        <div class="bento" data-bento>
+          <span class="bento__spot" aria-hidden="true"></span>
+          <div class="bento__grid" data-reveal-stagger="80">
+            <article class="bento__card">
+              <div class="bento__top">
+                <span class="paren">Backend</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-server"></i></span>
+              </div>
+              <div class="bento__body">
+                <h3 class="bento__title">Django apps and REST APIs</h3>
+                <p class="bento__text">Python services with predictable endpoints, authentication and background jobs.</p>
+              </div>
+            </article>
+
+            <article class="bento__card">
+              <div class="bento__top">
+                <span class="paren">Data</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-database"></i></span>
+              </div>
+              <div class="bento__body">
+                <h3 class="bento__title">Database design</h3>
+                <p class="bento__text">PostgreSQL schemas, migrations and SQL that stay easy to change as the product grows.</p>
+              </div>
+            </article>
+
+            <article class="bento__card bento__card--feature">
+              <div class="bento__top">
+                <span class="paren">Full stack</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+              </div>
+              <ol class="bento__layers">
+                <li><span class="bento__layer-n">01</span><span>Data model</span><span class="bento__layer-v">PostgreSQL</span></li>
+                <li><span class="bento__layer-n">02</span><span>API</span><span class="bento__layer-v">Django</span></li>
+                <li><span class="bento__layer-n">03</span><span>Interface</span><span class="bento__layer-v">React / Next.js</span></li>
+              </ol>
+              <div class="bento__body">
+                <h3 class="bento__title">I start with the data model, then the API, then the interface.</h3>
+                <p class="bento__text">A clean schema and predictable endpoints are what keep a product cheap to change a year later.</p>
+              </div>
+            </article>
+
+            <article class="bento__card bento__card--wide">
+              <div class="bento__top">
+                <span class="paren">Frontend</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-brands fa-react"></i></span>
+              </div>
+              <pre class="bento__code" aria-hidden="true"><span class="tok-k">export default async function</span> Dashboard() {
+  <span class="tok-k">const</span> projects = <span class="tok-k">await</span> api.get(<span class="tok-p">'/projects'</span>)
+  <span class="tok-k">return</span> <span class="tok-p">&lt;</span>Grid items={projects} <span class="tok-p">/&gt;</span>
+}</pre>
+              <div class="bento__body">
+                <h3 class="bento__title">Interfaces in React and Next.js</h3>
+                <p class="bento__text">Dashboards and product screens built on top of the API, styled with Tailwind or plain CSS.</p>
+              </div>
+            </article>
+
+            <article class="bento__card">
+              <div class="bento__top">
+                <span class="paren">Deploy</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-brands fa-docker"></i></span>
+              </div>
+              <div class="bento__body">
+                <h3 class="bento__title">Docker and AWS</h3>
+                <p class="bento__text">Containerised builds and cloud deployments, versioned in Git.</p>
+              </div>
+            </article>
+
+            <article class="bento__card">
+              <div class="bento__top">
+                <span class="paren">AI &amp; data</span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+              </div>
+              <div class="bento__body">
+                <h3 class="bento__title">Applied AI and analysis</h3>
+                <p class="bento__text">AI features, data analysis and Salesforce administration.</p>
+              </div>
+            </article>
+          </div>
         </div>
       </div>
     </section>
@@ -121,6 +205,7 @@
           {% for project in projects %}
           <article
             class="stackcard"
+            data-spotlight
             {% if not forloop.last %}data-next{% endif %}
             style="--i: {{ forloop.counter0 }}; view-timeline-name: --card-{{ forloop.counter }};{% if not forloop.last %} animation-timeline: --card-{{ forloop.counter|add:1 }};{% endif %}"
           >
@@ -141,7 +226,7 @@
                   View project
                 </span>
               </div>
-              <div class="stackcard__media">
+              <div class="stackcard__media glare">
                 <img
                   src="{{ project.image_url }}"
                   alt="{{ project.title }} screenshot"
@@ -154,6 +239,8 @@
         </div>
       </div>
     </section>
+
+    {% include 'partials/cta_band.html' with theme='dark' %}
 
     <!-- About -->
     <section id="about" class="about codebg" data-theme="alt" style="--cb-at: 100% 10%;" aria-labelledby="about-title">
@@ -261,16 +348,16 @@
         <div class="contact__intro">
           <h2 class="h2 h2--xl" id="contact-title" data-reveal="mask">Tell me about the project<span class="accent">.</span></h2>
           <p class="lead" data-reveal data-delay=".15s">
-            Freelance projects and full-time roles are both welcome. Prefer email? Write to
-            <a href="mailto:softwaredeveloper@gagandeepsingh.in">softwaredeveloper@gagandeepsingh.in</a>.
+            Freelance projects and full-time roles are both welcome. Use the form, or reach me directly.
           </p>
           <div class="contact__socials" data-reveal data-delay=".25s">
+            <a class="pill" href="mailto:softwaredeveloper@gagandeepsingh.in" title="softwaredeveloper@gagandeepsingh.in"><i class="fa-solid fa-envelope"></i> Email me</a>
             <a class="pill" target="_blank" rel="noreferrer" href="https://www.linkedin.com/in/gagandeep-singh-54a988291/"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
             <a class="pill" target="_blank" rel="noreferrer" href="https://github.com/Apex-Gagan"><i class="fa-brands fa-github"></i> GitHub</a>
           </div>
         </div>
 
-        <form action="{% url 'home' %}" method="post" class="form" id="contactForm" novalidate data-reveal data-delay=".1s">
+        <form action="{% url 'home' %}" method="post" class="form" id="contactForm" novalidate data-spotlight data-reveal data-delay=".1s">
           {% csrf_token %}
           <div class="field">
             <label for="name">Name</label>
@@ -289,7 +376,7 @@
           </div>
           <p id="form-error" class="form__error d-none" role="alert"></p>
           <div class="form__foot">
-            <button type="submit" class="btn" id="cbtn" data-magnetic>
+            <button type="submit" class="btn btn--star" id="cbtn" data-magnetic>
               <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
               <span class="btn__label">Send message</span>
             </button>

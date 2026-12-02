@@ -25,7 +25,7 @@
         <p class="two-tone">{{ project.short_description|striptags }}</p>
         <div class="cs-hero__cta">
           {% if project.live_link %}
-          <a href="{{ project.live_link }}" class="btn" target="_blank" rel="noreferrer" data-magnetic>
+          <a href="{{ project.live_link }}" class="btn btn--star" target="_blank" rel="noreferrer" data-magnetic>
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Live site
           </a>
@@ -40,7 +40,7 @@
 
     <section class="cs-body" data-theme="alt">
       <div class="container">
-        <div class="cs-body__media">
+        <div class="cs-body__media glare">
           <img src="{{ project.image_url }}" alt="{{ project.title }} screenshot" />
         </div>
 
@@ -52,7 +52,7 @@
             </div>
           </div>
 
-          <aside class="cs-aside" data-reveal data-delay=".1s">
+          <aside class="cs-aside" data-spotlight data-reveal data-delay=".1s">
             <div class="cs-aside__block">
               <h3 class="h3">Stack</h3>
               <div class="chips">
@@ -80,4 +80,38 @@
         </div>
       </div>
     </section>
+
+    {% if more_projects %}
+    <!-- More case studies: a ChromaGrid (React Bits). Screenshots stay grey
+         until the pointer brings their colour back; bits.js drives it. -->
+    <section class="more" data-theme="alt" aria-labelledby="more-title">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="h2" id="more-title" data-reveal="mask">More case studies</h2>
+          <a href="/#projects" class="paren-link" data-reveal data-delay=".2s">
+            <span class="paren">All projects</span>
+            <i class="fa-solid fa-arrow-right fa-ne"></i>
+          </a>
+        </div>
+
+        <div class="chroma" data-chroma data-reveal-stagger="90">
+          {% for other in more_projects %}
+          <a class="chroma__card" href="{% url 'project' other.slug %}">
+            <div class="chroma__media">
+              <img class="chroma__img chroma__img--mono" src="{{ other.image_url }}" alt="" loading="lazy" />
+              <img class="chroma__img chroma__img--color" src="{{ other.image_url }}" alt="" loading="lazy" />
+            </div>
+            <div class="chroma__info">
+              <h3 class="chroma__title">{{ other.title }}</h3>
+              <p class="chroma__meta">{{ other.tool_list|slice:":3"|join:" / " }}</p>
+              <span class="chroma__arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% include 'partials/cta_band.html' with theme='alt' %}
 {% endblock %}
