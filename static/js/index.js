@@ -353,6 +353,16 @@
     // data-reveal-stagger=N  reveal each child N ms after the previous one
     const singles = $$('[data-reveal]')
     const groups = $$('[data-reveal-stagger]')
+    // Project cards stack and slide over each other only on large pointer
+    // screens. On phones, tablets and touch screens they sit in a sideways
+    // slider (style.css, section 8): the cards rise in together, one after
+    // another, like the testimonials, since the ones off to the side never
+    // scroll into view vertically.
+    const workList = $('.work__list')
+    if (workList && window.matchMedia('(max-width: 960px), (hover: none)').matches) {
+      workList.dataset.revealStagger = workList.dataset.revealStagger || '90'
+      groups.push(workList)
+    }
     if (!singles.length && !groups.length) return
 
     const prep = (el, variant, delay) => {
@@ -745,10 +755,19 @@
   })
 
   /* ------------------------------------------------------------------
-     Testimonial slider. The track is a native scroll-snap row, so touch,
-     trackpads and the keyboard already scroll it. This adds mouse
+     Sliders: the client testimonials, and the project cards on phones,
+     tablets and touch screens. The track is a native scroll-snap row, so
+     touch, trackpads and the keyboard already scroll it. This adds mouse
      dragging, keeps the active card, dots and counter in step, and
      autoplays.
+
+     Markup: [data-slider] wraps [data-slider-track], whose [data-slide]
+     children are the cards, plus optional [data-slider-dots],
+     [data-slider-count], [data-slider-prev] and [data-slider-next].
+       data-autoplay="5000"   ms per card (no autoplay without it)
+       data-slider-label      names a card in the dot labels ("project")
+       data-slider-media      a media query: the slider only runs while it
+                              matches and is taken down again when it stops
 
      Autoplay never switches itself off. It pauses while the mouse rests
      on the cards, while a card is pressed or dragged, while keyboard
@@ -757,17 +776,16 @@
      the countdown from the new card. With reduced motion it still
      advances, as an instant cut instead of a glide.
      ------------------------------------------------------------------ */
-  ;(function testimonialSlider() {
-    const slider = $('[data-slider]')
-    if (!slider) return
+  function initSlider(slider) {
     const track = $('[data-slider-track]', slider)
     const slides = track ? $$('[data-slide]', track) : []
-    if (!track || !slides.length) return
+    if (!track || !slides.length) return null
 
     const dotsWrap = $('[data-slider-dots]', slider)
     const counter = $('[data-slider-count]', slider)
     const prevBtn = $('[data-slider-prev]', slider)
     const nextBtn = $('[data-slider-next]', slider)
+    const label = slider.dataset.sliderLabel || 'slide'
     const n = slides.length
     const autoMs = n > 1 ? (parseInt(slider.dataset.autoplay, 10) || 0) : 0
     const pad = (k) => String(k).padStart(2, '0')
@@ -775,12 +793,37 @@
     const clamp = (k) => Math.max(0, Math.min(n - 1, k))
     let index = -1
 
+    // Everything below is undone by destroy(): listeners go with this
+    // signal, observers and timers are tracked, and only the attributes
+    // this script added are taken off again.
+    const ctl = 'AbortController' in window ? new AbortController() : null
+    const on = (target, type, fn, opts) =>
+      target.addEventListener(type, fn, Object.assign({}, opts, ctl ? { signal: ctl.signal } : null))
+    const observers = []
+    const added = []
+    const attr = (el, name, value) => {
+      if (el.hasAttribute(name)) return
+      el.setAttribute(name, value)
+      added.push([el, name])
+    }
+
+    // Carousel semantics, unless the markup already has them.
+    attr(track, 'tabindex', '0')
+    attr(track, 'role', 'region')
+    attr(track, 'aria-roledescription', 'carousel')
+    attr(track, 'aria-label', label.charAt(0).toUpperCase() + label.slice(1) + 's')
+    slides.forEach((s, i) => {
+      attr(s, 'role', 'group')
+      attr(s, 'aria-roledescription', 'slide')
+      attr(s, 'aria-label', `${i + 1} of ${n}`)
+    })
+
     /* Dots, one per card */
     const dots = !dotsWrap ? [] : slides.map((_, i) => {
       const dot = document.createElement('button')
       dot.type = 'button'
       dot.className = 'tslider__dot'
-      dot.setAttribute('aria-label', `Show testimonial ${i + 1} of ${n}`)
+      dot.setAttribute('aria-label', `Show ${label} ${i + 1} of ${n}`)
       dot.appendChild(document.createElement('span'))
       dot.addEventListener('click', () => goTo(i))
       dotsWrap.appendChild(dot)
@@ -875,29 +918,29 @@
 
     // Resting the mouse on the cards pauses, so a long one can be read.
     // Touch never pauses this way (a tap has no matching "leave").
-    track.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold('hover', true) })
-    track.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hold('hover', false) })
+    on(track, 'pointerenter', (e) => { if (e.pointerType === 'mouse') hold('hover', true) })
+    on(track, 'pointerleave', (e) => { if (e.pointerType === 'mouse') hold('hover', false) })
 
     // Keyboard focus inside the slider pauses; a mouse click on an arrow
     // or dot leaves focus behind but must not.
     const keyboardFocus = (el) => { try { return el.matches(':focus-visible') } catch (_) { return false } }
-    slider.addEventListener('focusin', (e) => hold('focus', keyboardFocus(e.target)))
-    slider.addEventListener('focusout', (e) => { if (!slider.contains(e.relatedTarget)) hold('focus', false) })
+    on(slider, 'focusin', (e) => hold('focus', keyboardFocus(e.target)))
+    on(slider, 'focusout', (e) => { if (!slider.contains(e.relatedTarget)) hold('focus', false) })
 
     if (document.hidden) holds.add('tab')
-    document.addEventListener('visibilitychange', () => hold('tab', document.hidden))
+    on(document, 'visibilitychange', () => hold('tab', document.hidden))
 
     /* Mouse drag. Touch and trackpads scroll the track natively. */
     let drag = null
     let dragging = false
     let swallowClick = false
-    track.addEventListener('dragstart', (e) => e.preventDefault())
-    track.addEventListener('pointerdown', (e) => {
+    on(track, 'dragstart', (e) => e.preventDefault())
+    on(track, 'pointerdown', (e) => {
       hold('press', true)
       if (e.pointerType !== 'mouse' || e.button !== 0) return
       drag = { id: e.pointerId, x: e.clientX, left: track.scrollLeft, from: index }
     })
-    track.addEventListener('pointermove', (e) => {
+    on(track, 'pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return
       const dx = e.clientX - drag.x
       if (!dragging) {
@@ -928,20 +971,20 @@
       }
       drag = null
     }
-    window.addEventListener('pointerup', release)
-    window.addEventListener('pointercancel', release)
-    // A drag that ends over the closing card's link must not follow it.
-    track.addEventListener('click', (e) => {
+    on(window, 'pointerup', release)
+    on(window, 'pointercancel', release)
+    // A drag that ends over a card's link must not follow it.
+    on(track, 'click', (e) => {
       if (!swallowClick) return
       e.preventDefault()
       e.stopPropagation()
       swallowClick = false
-    }, true)
+    }, { capture: true })
 
     /* Buttons and keyboard */
-    if (prevBtn) prevBtn.addEventListener('click', () => goTo(index - 1))
-    if (nextBtn) nextBtn.addEventListener('click', () => goTo(index + 1))
-    track.addEventListener('keydown', (e) => {
+    if (prevBtn) on(prevBtn, 'click', () => goTo(index - 1))
+    if (nextBtn) on(nextBtn, 'click', () => goTo(index + 1))
+    on(track, 'keydown', (e) => {
       const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: n - 1 }[e.key]
       if (to === undefined) return
       e.preventDefault()
@@ -967,12 +1010,14 @@
 
       // Count down only while at least a quarter of the slider is on screen.
       holds.add('offscreen')
-      new IntersectionObserver(([entry]) => {
+      const seen = new IntersectionObserver(([entry]) => {
         hold('offscreen', entry.intersectionRatio < 0.25)
-      }, { threshold: [0, 0.25] }).observe(slider)
+      }, { threshold: [0, 0.25] })
+      seen.observe(slider)
+      observers.push(centre, seen)
     }
     // Where scrollend exists, settle on whatever card a scroll ended on.
-    track.addEventListener('scrollend', () => {
+    on(track, 'scrollend', () => {
       gliding = false
       if (!dragging) adopt(nearest())
     })
@@ -981,7 +1026,7 @@
     // fire resize as the address bar slides, so only a real width change
     // counts, and it never restarts the countdown.
     let lastWidth = track.clientWidth
-    window.addEventListener('resize', () => {
+    on(window, 'resize', () => {
       if (track.clientWidth === lastWidth) return
       lastWidth = track.clientWidth
       glideTo(index, true)
@@ -992,6 +1037,38 @@
     restart()
     // The neighbours may now step back a little (scale only, never fade).
     slider.classList.add('is-ready')
+
+    return function destroy() {
+      if (ctl) ctl.abort()
+      observers.forEach((o) => o.disconnect())
+      clearTimeout(timer)
+      clearTimeout(glideTimer)
+      dots.forEach((d) => d.remove())
+      slides.forEach((s) => s.classList.remove('is-active'))
+      added.forEach(([el, name]) => el.removeAttribute(name))
+      track.classList.remove('is-dragging')
+      slider.classList.remove('is-ready', 'is-auto', 'is-paused')
+      slider.style.removeProperty('--auto-ms')
+      track.scrollLeft = 0
+    }
+  }
+
+  ;(function sliders() {
+    $$('[data-slider]').forEach((slider) => {
+      const query = slider.dataset.sliderMedia
+      if (!query) { initSlider(slider); return }
+      // Only while the media query matches; built and taken down as the
+      // window crosses it (a desktop window narrowed, a tablet rotated).
+      const mq = window.matchMedia(query)
+      let destroy = null
+      const apply = () => {
+        if (mq.matches && !destroy) destroy = initSlider(slider)
+        else if (!mq.matches && destroy) { destroy(); destroy = null }
+      }
+      apply()
+      if (mq.addEventListener) mq.addEventListener('change', apply)
+      else if (mq.addListener) mq.addListener(apply)
+    })
   })()
 
   /* ------------------------------------------------------------------

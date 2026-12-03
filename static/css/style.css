@@ -347,7 +347,9 @@ h1, h2, h3, h4, h5, h6,
   line-height: 1;
   white-space: nowrap;
   transition: transform .25s var(--ease-out), background .25s var(--ease-out), box-shadow .25s var(--ease-out);
-  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn[data-magnetic] { will-change: transform; }
 }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px -10px var(--btn-glow, rgba(255, 107, 53, .55)); }
 .btn:active { transform: translateY(0) scale(.985); }
@@ -589,7 +591,8 @@ h1, h2, h3, h4, h5, h6,
 .hero {
   position: relative;
   isolation: isolate;
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;   /* stable: does not resize as the mobile toolbar slides */
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -858,7 +861,7 @@ h1, h2, h3, h4, h5, h6,
   -webkit-mask-image: radial-gradient(var(--cb-size, 85% 80%) at var(--cb-at, 85% 15%), #000 0%, rgba(0, 0, 0, .6) 50%, transparent 88%);
           mask-image: radial-gradient(var(--cb-size, 85% 80%) at var(--cb-at, 85% 15%), #000 0%, rgba(0, 0, 0, .6) 50%, transparent 88%);
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (min-width: 961px) {
   .codebg::before { animation: codebg-drift 60s linear infinite alternate; }
 }
 @keyframes codebg-drift {
@@ -1006,7 +1009,9 @@ h1, h2, h3, h4, h5, h6,
   overflow-wrap: anywhere;
   transition: transform .5s var(--ease-out);
 }
-.stackcard__link:hover .stackcard__title { transform: translateX(6px); }
+@media (hover: hover) {
+  .stackcard__link:hover .stackcard__title { transform: translateX(6px); }
+}
 .stackcard__arrow {
   grid-column: 3;
   grid-row: 1;
@@ -1019,11 +1024,13 @@ h1, h2, h3, h4, h5, h6,
   font-size: 1rem;
   transition: background .3s var(--ease-out), color .3s var(--ease-out), transform .35s var(--ease-out), border-color .3s;
 }
-.stackcard__link:hover .stackcard__arrow {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink);
-  transform: translateX(4px);
+@media (hover: hover) {
+  .stackcard__link:hover .stackcard__arrow {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+    transform: translateX(4px);
+  }
 }
 .stackcard__rule {
   grid-column: 1 / -1;
@@ -1059,7 +1066,9 @@ h1, h2, h3, h4, h5, h6,
   object-position: top;
   transition: transform .9s var(--ease-out);
 }
-.stackcard__link:hover .stackcard__media img { transform: scale(1.03); }
+@media (hover: hover) {
+  .stackcard__link:hover .stackcard__media img { transform: scale(1.03); }
+}
 
 /* Previous card recedes as the next one slides over it (scroll-driven). */
 @supports (animation-timeline: view()) {
@@ -1073,6 +1082,106 @@ h1, h2, h3, h4, h5, h6,
 /* Brightness, not opacity: a translucent card would show the ones beneath it. */
 @keyframes recede {
   to { transform: scale(.94); filter: brightness(.45); }
+}
+
+/* Phones, tablets and every touch screen: a sideways slider instead of the stack.
+   - Single-column cards are taller than the space under the sticky offset
+     (671-778px against ~700px on a 375x812 phone, less with the toolbar),
+     so the next card covered a stuck card's chips and "View project" button
+     before they could be seen.
+   - Each card's recede runs on the next card's view timeline. That card is
+     sticky and taller than the screen, so its progress stalls and rewinds as
+     it sticks; with the mobile toolbar resizing the viewport on top, the
+     scale jumped back and forth: the shake.
+   The cards autoplay through one at a time, like the testimonials, with
+   arrows and dots below (initSlider() in index.js). The section is the
+   size container, so the track bleeds to the screen edges and the
+   neighbouring cards peek in from the sides as a cue to swipe. */
+.work__slider > .work__bar { display: none; }
+
+@media (max-width: 960px), (hover: none) {
+  .stackcard,
+  .stackcard[data-next] {
+    position: relative;
+    top: auto;
+    animation: none;
+  }
+
+  .work { container-type: inline-size; }
+  .work__slider {
+    --card-w: min(560px, 100cqw - 8rem);
+    --gap: clamp(.75rem, 2vw, 1.25rem);
+    --auto-ms: 5000ms;
+    display: grid;
+    gap: 1.75rem;
+  }
+  .work__list {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: var(--gap);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    /* Out to the screen edges, padded so the end cards can still centre */
+    margin-inline: calc((100% - 100cqw) / 2);
+    padding-inline: calc((100cqw - var(--card-w)) / 2);
+    /* Room for the card shadows inside the scroll box */
+    padding-block: 1.25rem 2.5rem;
+    margin-block: -1.25rem -2.5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    cursor: grab;
+  }
+  .work__list::-webkit-scrollbar { display: none; }
+  .work__list.is-dragging {
+    scroll-snap-type: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grabbing;
+  }
+  .work__list:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
+
+  .work__slider .stackcard {
+    flex: 0 0 var(--card-w);
+    min-width: 0;
+    display: flex;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .28);
+    transition: scale .6s var(--ease-out);
+  }
+  /* Neighbours step back a touch once the slider runs (scale only). */
+  .work__slider.is-ready .stackcard:not(.is-active) { scale: .95; }
+  /* Screenshot on top, text below; the chips and button sit on the card's
+     floor, so every card in the row lines up whatever its text length. */
+  .work__slider .stackcard__link {
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem;
+  }
+  .work__slider .stackcard__media { order: -1; height: clamp(150px, 22vh, 240px); }
+  .work__slider .stackcard__title { font-size: var(--step-3); }
+  /* A card plus the controls should fit one phone screen; the full text is
+     on the case study page. */
+  .work__slider .stackcard__desc {
+    margin-top: 2.25rem;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+  .work__slider .stackcard__arrow { display: none; }
+  .work__slider .stackcard__btn { display: inline-flex; }
+
+  /* Above the track's shadow padding, so nothing covers the buttons. */
+  .work__slider > .work__bar { display: grid; position: relative; z-index: 1; }
+  /* Its space is kept, but it shows only once index.js has built the dots. */
+  .work__slider:not(.is-ready) > .work__bar { visibility: hidden; }
 }
 
 /* ---------------------------------------------------------------
@@ -1871,12 +1980,12 @@ h1, h2, h3, h4, h5, h6,
 }
 .tslider__dot.is-active span { transform: scaleX(1); }
 /* While autoplay runs, the active dot fills over one interval. */
-.tslider.is-auto .tslider__dot.is-active span {
+[data-slider].is-auto .tslider__dot.is-active span {
   animation: dot-fill var(--auto-ms) linear forwards;
 }
 /* Paused (hover, drag, keyboard focus, off screen): the fill waits too,
    and the script resumes the countdown with exactly the time left. */
-.tslider.is-paused .tslider__dot.is-active span { animation-play-state: paused; }
+[data-slider].is-paused .tslider__dot.is-active span { animation-play-state: paused; }
 @keyframes dot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .tslider__btn { border: 1px solid var(--line-2); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); }
 
@@ -1948,6 +2057,10 @@ h1, h2, h3, h4, h5, h6,
 }
 [data-spotlight].is-lit::before,
 [data-spotlight].is-lit::after { opacity: 1; }
+@media (hover: none) {
+  [data-spotlight]::before,
+  [data-spotlight]::after { display: none; }
+}
 
 /* StarBorder: a comet of light laps the button's edge. The ring sits
    just outside the pill, so the label and icon are never covered.
@@ -2017,8 +2130,10 @@ h1, h2, h3, h4, h5, h6,
   background: linear-gradient(-45deg, transparent 42%, rgba(255, 255, 255, .22) 50%, transparent 58%) 100% 100% / 300% 300% no-repeat;
   transition: background-position .9s var(--ease-out);
 }
-.glare:hover::after,
-.stackcard__link:hover .glare::after { background-position: 0 0; }
+@media (hover: hover) {
+  .glare:hover::after,
+  .stackcard__link:hover .glare::after { background-position: 0 0; }
+}
 
 /* TiltedCard: tool cards lean toward the pointer with a gloss that
    tracks it. `transform` composes with the cards' own rotate/translate. */
@@ -2437,7 +2552,8 @@ h1, h2, h3, h4, h5, h6,
   }
   /* Cards keep their own scale transition next to the reveal's, and only
      the reveal is staggered. */
-  .tcard.reveal {
+  .tcard.reveal,
+  .work__slider .stackcard.reveal {
     transition: opacity .8s var(--ease-out), transform .8s var(--ease-out), scale .6s var(--ease-out);
     transition-delay: var(--delay, 0s), var(--delay, 0s), 0s;
   }
@@ -2516,7 +2632,6 @@ h1, h2, h3, h4, h5, h6,
   .fan::-webkit-scrollbar { display: none; }
   .fan__card { scroll-snap-align: center; width: 132px; }
 
-  .stackcard { top: calc(var(--nav-gap) + var(--nav-h) + .75rem + var(--i, 0) * 8px); }
   .stackcard__link { grid-template-columns: 1fr; }
   .stackcard__media { height: clamp(200px, 32vh, 320px); order: -1; }
   .stackcard__desc { margin-top: 2.5rem; }
@@ -2557,6 +2672,8 @@ h1, h2, h3, h4, h5, h6,
   .field-row { grid-template-columns: 1fr; }
   /* A sliver of each neighbour stays in view as a cue to swipe. */
   .tslider { --card-w: calc(100cqw - 3.5rem); --gap: .75rem; }
+  .work__slider { --card-w: calc(100cqw - 3.5rem); --gap: .75rem; }
+  .work__slider .stackcard__desc { -webkit-line-clamp: 3; line-clamp: 3; }
   .notice { border-radius: 16px; align-items: flex-start; }
   /* Phones: dots on their own row, then arrows around the counter, all
      centred and clear of the round floating buttons on the right. */

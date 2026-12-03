@@ -198,44 +198,69 @@
           <span class="paren" data-reveal data-delay=".2s">{{ projects|length|stringformat:"02d" }} case studies</span>
         </div>
 
+        <!-- Desktop: a sticky stack. Phones, tablets and touch screens: an
+             autoplaying sideways slider (the media query below, style.css
+             section 8 and initSlider() in index.js). -->
         <div
-          class="work__list"
-          style="timeline-scope: {% for project in projects %}--card-{{ forloop.counter }}{% if not forloop.last %}, {% endif %}{% endfor %};"
+          class="work__slider"
+          data-slider
+          data-slider-media="(max-width: 960px), (hover: none)"
+          data-slider-label="project"
+          data-autoplay="5000"
         >
-          {% for project in projects %}
-          <article
-            class="stackcard"
-            data-spotlight
-            {% if not forloop.last %}data-next{% endif %}
-            style="--i: {{ forloop.counter0 }}; view-timeline-name: --card-{{ forloop.counter }};{% if not forloop.last %} animation-timeline: --card-{{ forloop.counter|add:1 }};{% endif %}"
+          <div
+            class="work__list"
+            data-slider-track
+            style="timeline-scope: {% for project in projects %}--card-{{ forloop.counter }}{% if not forloop.last %}, {% endif %}{% endfor %};"
           >
-            <a href="{% url 'project' project.slug %}" class="stackcard__link" aria-label="{{ project.title }}, read the case study">
-              <div class="stackcard__body">
-                <span class="stackcard__num">({{ forloop.counter|stringformat:"02d" }})</span>
-                <h3 class="stackcard__title">{{ project.title }}</h3>
-                <span class="stackcard__arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
-                <hr class="stackcard__rule" />
-                <p class="stackcard__desc">{{ project.short_description|striptags|truncatewords:26 }}</p>
-                <div class="chips stackcard__chips">
-                  {% for tool in project.tool_list|slice:":4" %}
-                  <span class="chip">{{ tool }}</span>
-                  {% endfor %}
+            {% for project in projects %}
+            <article
+              class="stackcard"
+              data-slide
+              data-spotlight
+              {% if not forloop.last %}data-next{% endif %}
+              style="--i: {{ forloop.counter0 }}; view-timeline-name: --card-{{ forloop.counter }};{% if not forloop.last %} animation-timeline: --card-{{ forloop.counter|add:1 }};{% endif %}"
+            >
+              <a href="{% url 'project' project.slug %}" class="stackcard__link" aria-label="{{ project.title }}, read the case study">
+                <div class="stackcard__body">
+                  <span class="stackcard__num">({{ forloop.counter|stringformat:"02d" }})</span>
+                  <h3 class="stackcard__title">{{ project.title }}</h3>
+                  <span class="stackcard__arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                  <hr class="stackcard__rule" />
+                  <p class="stackcard__desc">{{ project.short_description|striptags|truncatewords:26 }}</p>
+                  <div class="chips stackcard__chips">
+                    {% for tool in project.tool_list|slice:":4" %}
+                    <span class="chip">{{ tool }}</span>
+                    {% endfor %}
+                  </div>
+                  <span class="btn stackcard__btn" aria-hidden="true">
+                    <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+                    View project
+                  </span>
                 </div>
-                <span class="btn stackcard__btn" aria-hidden="true">
-                  <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
-                  View project
-                </span>
-              </div>
-              <div class="stackcard__media glare">
-                <img
-                  src="{{ project.image_url }}"
-                  alt="{{ project.title }} screenshot"
-                  loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
-                />
-              </div>
-            </a>
-          </article>
-          {% endfor %}
+                <div class="stackcard__media glare">
+                  <img
+                    src="{{ project.image_url }}"
+                    alt="{{ project.title }} screenshot"
+                    loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                  />
+                </div>
+              </a>
+            </article>
+            {% endfor %}
+          </div>
+
+          <!-- Slider controls, shown only while the slider runs -->
+          <div class="tslider__bar work__bar">
+            <span class="paren tslider__count" data-slider-count>01 / {{ projects|length|stringformat:"02d" }}</span>
+            <button type="button" class="icon-btn tslider__btn tslider__btn--prev" data-slider-prev aria-label="Previous project">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div class="tslider__dots" data-slider-dots role="group" aria-label="Choose a project"></div>
+            <button type="button" class="icon-btn tslider__btn tslider__btn--next" data-slider-next aria-label="Next project">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
         </div>
       </div>
     </section>
