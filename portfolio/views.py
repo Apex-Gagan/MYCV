@@ -5,80 +5,115 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
-from email_validator import EmailNotValidError, validate_email
-
-from .email import send_email
+from .email import send_lead_email
+from .lead_form import (
+    COMMON_COUNTRIES,
+    DEFAULT_COUNTRY,
+    NAME_MAX_LENGTH,
+    OTHER,
+    OTHER_COUNTRIES,
+    OTHER_NOTE_MAX_LENGTH,
+    PROJECT_SIZES,
+    SERVICES,
+    STEP_OF_FIELD,
+    clean_lead,
+    countries_for_js,
+)
 from .models import *
 from .spam_filter import contains_link, screen_submission
 
 
-def is_valid_email_address(email):
-    try:
-        # validate and get normalized email (lowercase, unicode normalized)
-        validate_email(email, check_deliverability=False)
-        return True
-    except EmailNotValidError:
-        return False
-
-
 class Home(View):
+    """The home page, and the contact form it carries.
+
+    The contact form is a three-step enquiry (what / how big / name +
+    WhatsApp, see lead_form.py). Nothing is stored: a valid enquiry is
+    emailed to the site owner. The page's JavaScript posts FormData with an
+    ``X-Requested-With: XMLHttpRequest`` header and gets JSON back:
+    ``{"status": "success", ...}`` or ``{"status": "error", "field",
+    "message", "errors": {field: message}}``. A plain form post (JavaScript
+    off or not loaded) gets a page instead: the form re-rendered with every
+    error, or a redirect to ``/?sent=1#contact``. Nobody lands on raw JSON.
+    """
+
+    template_name = "index.html"
+
     def get(self, request):
         try:
-            projects = Project.objects.all()
-            # Newest role first for the experience list.
-            experiences = Experience.objects.all().order_by("-start_date")
-
-            data = {"projects": projects, "experiences": experiences}
-
-            return render(request, "index.html", data)
+            return self._render(request, lead_sent=request.GET.get("sent") == "1")
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
 
     def post(self, request):
+        wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
-        """Contact form: validate, email the lead, persist nothing."""
-        name = (request.POST.get("name") or "").strip()
-        email = (request.POST.get("email") or "").strip()
-        message = (request.POST.get("message") or "").strip()
+        # Honeypot: real visitors never see this field, bots fill everything.
+        # Answer as if it worked so the bot moves on, but send nothing.
+        if (request.POST.get("website") or "").strip():
+            return self._success(wants_json)
 
-        if not name:
-            return self._field_error("name", "Please enter your name.")
-        if not email or not is_valid_email_address(email):
-            return self._field_error("email", "Please enter a valid email address.")
-        if not message:
-            return self._field_error("message", "Please enter a message.")
+        lead, errors = clean_lead(request.POST)
+        if errors:
+            return self._errors(request, wants_json, errors, status=400)
 
-        # Spam gate: reject links/URLs and SEO/promotional outreach before we
-        # spend an email on it. See portfolio/spam_filter.py for the policy.
-        spam = screen_submission(name=name, message=message)
-        if spam:
-            field, reason = spam
-            return self._field_error(field, reason)
-
-        sent = send_email(
-            subject_field="Lead",
-            name=name,
-            message_body=message,
-            sender_email=email,
-        )
-        if not sent:
-            return JsonResponse(
-                {
-                    "status": "error",
-                    "field": "form",
-                    "message": "Could not send your message right now. Please try again shortly.",
-                },
+        if not send_lead_email(lead):
+            return self._errors(
+                request,
+                wants_json,
+                {"form": "Could not send your enquiry right now. Please try again shortly."},
                 status=502,
             )
 
-        return JsonResponse({"status": "success"}, status=200)
+        return self._success(wants_json, lead)
 
     @staticmethod
-    def _field_error(field, message):
-        # `field` stays the plain body text so older clients keep working.
-        return JsonResponse(
-            {"status": "error", "field": field, "message": message}, status=400
-        )
+    def _success(wants_json, lead=None):
+        if not wants_json:
+            return redirect(f"{reverse('home')}?sent=1#contact")
+        data = {"status": "success"}
+        if lead is not None:
+            data.update(first_name=lead.first_name, whatsapp=lead.phone.display)
+        return JsonResponse(data, status=200)
+
+    def _errors(self, request, wants_json, errors, status):
+        field, message = next(iter(errors.items()))
+        if wants_json:
+            return JsonResponse(
+                {"status": "error", "field": field, "message": message, "errors": errors},
+                status=status,
+            )
+        return self._render(request, values=request.POST, errors=errors, status=status)
+
+    def _render(self, request, values=None, errors=None, lead_sent=False, status=200):
+        errors = errors or {}
+        values = values or {}
+        data = {
+            "projects": Project.objects.all(),
+            # Newest role first for the experience list.
+            "experiences": Experience.objects.all().order_by("-start_date"),
+            "lead_services": SERVICES,
+            "lead_sizes": PROJECT_SIZES,
+            "lead_other": OTHER,
+            "lead_common_countries": COMMON_COUNTRIES,
+            "lead_other_countries": OTHER_COUNTRIES,
+            "lead_countries_js": countries_for_js(),
+            "lead_name_max": NAME_MAX_LENGTH,
+            "lead_other_max": OTHER_NOTE_MAX_LENGTH,
+            # Re-populates the inputs after a plain (non-JS) post is rejected.
+            "lead_values": {
+                "service": values.get("service", ""),
+                "service_other": values.get("service_other", ""),
+                "size": values.get("size", ""),
+                "name": values.get("name", ""),
+                "whatsapp": values.get("whatsapp", ""),
+                "whatsapp_country": values.get("whatsapp_country") or DEFAULT_COUNTRY,
+            },
+            "lead_errors": errors,
+            # The step to open on: the first one with an error.
+            "lead_step": min((STEP_OF_FIELD.get(f, 3) for f in errors), default=1),
+            "lead_sent": lead_sent,
+        }
+        return render(request, self.template_name, data, status=status)
 
 
 class project_Details(View):

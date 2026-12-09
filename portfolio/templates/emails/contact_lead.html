@@ -4,21 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="x-apple-disable-message-reformatting" />
-    <title>New Portfolio Lead</title>
+    <title>New project enquiry</title>
     <!--[if mso]>
       <style>
         body, table, td, div, p, a { font-family: 'Segoe UI', Arial, sans-serif !important; }
       </style>
     <![endif]-->
   </head>
-  <body style="margin:0; padding:0; width:100%; background-color:#0b0f1a;">
+  <body style="margin:0; padding:0; width:100%; background-color:#0e0e0e;">
     <!-- Preheader (hidden preview text) -->
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; height:0; width:0;">
-      New {{ subject_field }} from {{ name }} &mdash; {{ preview_snippet }}
+      {{ service_label }} &middot; {{ size_label }} &mdash; {{ name }}, WhatsApp {{ phone_display }}
     </div>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-           style="background-color:#0b0f1a; background-image:linear-gradient(180deg,#0b0f1a 0%,#0e1424 100%); padding:32px 12px;">
+           style="background-color:#0e0e0e; padding:32px 12px;">
       <tr>
         <td align="center">
 
@@ -27,69 +27,83 @@
 
             <!-- ===== Header ===== -->
             <tr>
-              <td style="background-color:#0d1226; background-image:linear-gradient(135deg,#141a3a 0%,#0d1226 55%,#131c3d 100%); padding:30px 34px 26px 34px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td align="left" style="font-family:'Poppins','Segoe UI',Arial,sans-serif;">
-                      <p style="margin:0 0 10px 0; font-size:11px; line-height:1; letter-spacing:2.4px; text-transform:uppercase; color:#7c5cff; font-weight:600;">
-                        gagandeepsingh.in
-                      </p>
-                      <h1 style="margin:0; font-size:23px; line-height:1.3; font-weight:700; color:#ffffff; letter-spacing:-0.2px;">
-                        New {{ subject_field }} from your portfolio
-                      </h1>
-                      <p style="margin:8px 0 0 0; font-size:13px; line-height:1.5; color:#a9b8dc;">
-                        Someone just reached out through the contact form.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
+              <td style="background-color:#141414; padding:30px 34px 26px 34px; font-family:'Segoe UI',Arial,sans-serif;">
+                <p style="margin:0 0 10px 0; font-size:11px; line-height:1; letter-spacing:2.4px; text-transform:uppercase; color:#ff6b35; font-weight:600;">
+                  gagandeepsingh.in &middot; new enquiry
+                </p>
+                <h1 style="margin:0; font-size:24px; line-height:1.3; font-weight:700; color:#ffffff; letter-spacing:-0.2px;">
+                  {{ name }} wants to talk about a project
+                </h1>
+                <p style="margin:8px 0 0 0; font-size:14px; line-height:1.55; color:#b9b9b9;">
+                  {{ summary }}
+                </p>
               </td>
             </tr>
 
             <!-- accent rule -->
             <tr>
-              <td style="height:4px; line-height:4px; font-size:0; background-color:#7c5cff; background-image:linear-gradient(90deg,#7c5cff 0%,#22d3ee 100%);">&nbsp;</td>
+              <td style="height:4px; line-height:4px; font-size:0; background-color:#ff6b35;">&nbsp;</td>
             </tr>
 
-            <!-- ===== Details ===== -->
+            <!-- ===== The project ===== -->
             <tr>
-              <td style="padding:30px 34px 6px 34px; font-family:'Poppins','Segoe UI',Arial,sans-serif;">
-
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                       style="background-color:#f7f8fc; border:1px solid #e8eaf4; border-radius:14px;">
+              <td style="padding:28px 34px 6px 34px; font-family:'Segoe UI',Arial,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="padding:18px 22px; border-bottom:1px solid #e8eaf4;">
-                      <div style="font-size:10px; font-weight:600; color:#8a92ad; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Name</div>
-                      <div style="font-size:16px; font-weight:600; color:#151a2e; line-height:1.4;">{{ name }}</div>
+                    <td width="50%" valign="top" style="padding-right:6px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="background-color:#fff4ef; border:1px solid #ffd9ca; border-radius:14px;">
+                        <tr>
+                          <td style="padding:16px 18px;">
+                            <div style="font-size:10px; font-weight:600; color:#b0583a; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">What they need</div>
+                            <div style="font-size:17px; font-weight:700; color:#141414; line-height:1.35; word-break:break-word;">{{ service_label }}</div>{% if service_hint %}
+                            <div style="font-size:12px; color:#6b6b6b; line-height:1.45; margin-top:4px;">{{ service_hint }}</div>{% endif %}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td width="50%" valign="top" style="padding-left:6px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="background-color:#fff4ef; border:1px solid #ffd9ca; border-radius:14px;">
+                        <tr>
+                          <td style="padding:16px 18px;">
+                            <div style="font-size:10px; font-weight:600; color:#b0583a; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Project size</div>
+                            <div style="font-size:17px; font-weight:700; color:#141414; line-height:1.35;">{{ size_label }}</div>
+                            <div style="font-size:12px; color:#6b6b6b; line-height:1.45; margin-top:4px;">{{ size_hint }}</div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- ===== Contact details ===== -->
+            <tr>
+              <td style="padding:16px 34px 6px 34px; font-family:'Segoe UI',Arial,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                       style="background-color:#f6f6f6; border:1px solid #e8e8e8; border-radius:14px;">
+                  <tr>
+                    <td style="padding:16px 22px; border-bottom:1px solid #e8e8e8;">
+                      <div style="font-size:10px; font-weight:600; color:#8a8a8a; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Name</div>
+                      <div style="font-size:16px; font-weight:600; color:#141414; line-height:1.4;">{{ name }}</div>
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:18px 22px; border-bottom:1px solid #e8eaf4;">
-                      <div style="font-size:10px; font-weight:600; color:#8a92ad; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Email</div>
+                    <td style="padding:16px 22px; border-bottom:1px solid #e8e8e8;">
+                      <div style="font-size:10px; font-weight:600; color:#8a8a8a; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">WhatsApp</div>
                       <div style="font-size:16px; line-height:1.4;">
-                        <a href="mailto:{{ sender_email }}" style="color:#5b3ff0; font-weight:600; text-decoration:none;">{{ sender_email }}</a>
+                        <a href="{{ whatsapp_url }}" style="color:#d9531f; font-weight:600; text-decoration:none;">{{ phone_display }}</a>{% if phone_country %}
+                        <span style="font-size:13px; color:#8a8a8a;">&nbsp;{{ phone_country }}</span>{% endif %}
                       </div>
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:18px 22px;">
-                      <div style="font-size:10px; font-weight:600; color:#8a92ad; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Received</div>
-                      <div style="font-size:15px; color:#151a2e; line-height:1.4;">{{ received_at }}</div>
+                    <td style="padding:16px 22px;">
+                      <div style="font-size:10px; font-weight:600; color:#8a8a8a; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:6px;">Received</div>
+                      <div style="font-size:15px; color:#141414; line-height:1.4;">{{ received_at }}</div>
                     </td>
-                  </tr>
-                </table>
-
-              </td>
-            </tr>
-
-            <!-- ===== Message ===== -->
-            <tr>
-              <td style="padding:22px 34px 6px 34px; font-family:'Poppins','Segoe UI',Arial,sans-serif;">
-                <div style="font-size:10px; font-weight:600; color:#8a92ad; letter-spacing:1.6px; text-transform:uppercase; margin-bottom:10px;">Message</div>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                       style="background-color:#f4f2ff; border-left:4px solid #7c5cff; border-radius:0 12px 12px 0;">
-                  <tr>
-                    <td style="padding:18px 20px; font-size:15px; line-height:1.7; color:#2b3049; white-space:pre-wrap; word-break:break-word;">{{ message_body }}</td>
                   </tr>
                 </table>
               </td>
@@ -97,29 +111,30 @@
 
             <!-- ===== CTA ===== -->
             <tr>
-              <td align="center" style="padding:28px 34px 32px 34px; font-family:'Poppins','Segoe UI',Arial,sans-serif;">
+              <td align="center" style="padding:26px 34px 30px 34px; font-family:'Segoe UI',Arial,sans-serif;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td align="center" style="border-radius:10px; background-color:#5b3ff0; background-image:linear-gradient(135deg,#7c5cff 0%,#4f46e5 100%);">
-                      <a href="mailto:{{ sender_email }}?subject=Re:%20Portfolio%20{{ subject_field|urlencode }}"
-                         style="display:inline-block; padding:14px 34px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; letter-spacing:.3px; border-radius:10px;">
-                        Reply to {{ first_name }}
+                    <td align="center" style="border-radius:999px; background-color:#25d366;">
+                      <a href="{{ whatsapp_url }}"
+                         style="display:inline-block; padding:15px 34px; font-size:15px; font-weight:700; color:#0b2416; text-decoration:none; letter-spacing:.2px; border-radius:999px;">
+                        Message {{ first_name }} on WhatsApp
                       </a>
                     </td>
                   </tr>
                 </table>
-                <p style="margin:14px 0 0 0; font-size:12px; color:#9098b0; line-height:1.5;">
-                  Hitting reply on this email also goes straight to {{ sender_email }}.
+                <p style="margin:14px 0 0 0; font-size:13px; color:#7a7a7a; line-height:1.5;">
+                  The chat opens with a first reply drafted for you to edit.<br />
+                  Or call <a href="tel:{{ phone_e164 }}" style="color:#d9531f; font-weight:600; text-decoration:none;">{{ phone_display }}</a>
                 </p>
               </td>
             </tr>
 
             <!-- ===== Footer ===== -->
             <tr>
-              <td style="background-color:#0d1226; padding:20px 34px; text-align:center; font-family:'Poppins','Segoe UI',Arial,sans-serif;">
-                <p style="margin:0; font-size:12px; line-height:1.6; color:#8b96b8;">
+              <td style="background-color:#141414; padding:20px 34px; text-align:center; font-family:'Segoe UI',Arial,sans-serif;">
+                <p style="margin:0; font-size:12px; line-height:1.6; color:#9a9a9a;">
                   Sent automatically by the contact form on
-                  <a href="https://www.gagandeepsingh.in/" style="color:#22d3ee; text-decoration:none; font-weight:600;">gagandeepsingh.in</a>
+                  <a href="https://www.gagandeepsingh.in/" style="color:#ff6b35; text-decoration:none; font-weight:600;">gagandeepsingh.in</a>
                 </p>
               </td>
             </tr>

@@ -373,7 +373,7 @@
         <div class="contact__intro">
           <h2 class="h2 h2--xl" id="contact-title" data-reveal="mask">Tell me about the project<span class="accent">.</span></h2>
           <p class="lead" data-reveal data-delay=".15s">
-            Freelance projects and full-time roles are both welcome. Use the form, or reach me directly.
+            Freelance projects and full-time roles are both welcome. Answer three quick questions and I'll reply on WhatsApp, or reach me directly.
           </p>
           <div class="contact__socials" data-reveal data-delay=".25s">
             <a class="pill" href="mailto:softwaredeveloper@gagandeepsingh.in" title="softwaredeveloper@gagandeepsingh.in"><i class="fa-solid fa-envelope"></i> Email me</a>
@@ -382,41 +382,151 @@
           </div>
         </div>
 
-        <form action="{% url 'home' %}" method="post" class="form" id="contactForm" novalidate data-spotlight data-reveal data-delay=".1s">
+        <form action="{% url 'home' %}#contact" method="post" class="form lead" id="contactForm" novalidate data-lead data-lead-step="{{ lead_step }}"{% if lead_sent %} data-lead-sent{% endif %} data-spotlight data-reveal data-delay=".1s">
           {% csrf_token %}
-          <div class="field">
-            <label for="name">Name</label>
-            <input required type="text" name="name" id="name" autocomplete="name" placeholder="Your name" />
-            <p id="name-error" class="field__error d-none" role="alert"></p>
+
+          <!-- Progress: shown once index.js has taken over the form. -->
+          <div class="lead__head" data-lead-js>
+            <div class="lead__meta">
+              <span class="lead__count" data-lead-count>Step 1 of 3</span>
+              <span class="lead__pct" data-lead-pct>10%</span>
+            </div>
+            <div class="lead__bar" role="progressbar" aria-label="Enquiry progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10" data-lead-bar>
+              <span class="lead__fill" data-lead-fill></span>
+            </div>
+            <ol class="lead__dots">
+              <li><button type="button" class="lead__dot" data-lead-goto="1"><span class="lead__dot-num" aria-hidden="true">01</span>Service</button></li>
+              <li><button type="button" class="lead__dot" data-lead-goto="2"><span class="lead__dot-num" aria-hidden="true">02</span>Size</button></li>
+              <li><button type="button" class="lead__dot" data-lead-goto="3"><span class="lead__dot-num" aria-hidden="true">03</span>Contact</button></li>
+            </ol>
           </div>
-          <div class="field">
-            <label for="email">Email</label>
-            <input required type="email" name="email" id="email" autocomplete="email" placeholder="you@company.com" />
-            <p id="email-error" class="field__error d-none" role="alert"></p>
+          <p class="sr-only" aria-live="polite" data-lead-live></p>
+
+          <div class="lead__steps" data-lead-steps{% if lead_sent %} hidden{% endif %}>
+            <!-- Step 1 -->
+            <fieldset class="lead__step" data-step="1">
+              <legend class="lead__q" tabindex="-1"><span class="lead__q-num">01</span>What do you need?</legend>
+              <div class="choices choices--grid">
+                {% for s in lead_services %}
+                <label class="choice">
+                  <input class="choice__input" type="radio" name="service" value="{{ s.value }}"{% if lead_values.service == s.value %} checked{% endif %} />
+                  <span class="choice__card">
+                    <span class="choice__ico" aria-hidden="true"><i class="fa-solid {{ s.icon }}"></i></span>
+                    <span class="choice__body">
+                      <span class="choice__label">{{ s.label }}</span>
+                      <span class="choice__hint">{{ s.hint }}</span>
+                    </span>
+                    <span class="choice__tick" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
+              <p id="service-error" class="field__error{% if not lead_errors.service %} d-none{% endif %}" role="alert">{{ lead_errors.service|default:"" }}</p>
+
+              <div class="field lead__other" data-lead-other>
+                <label for="service_other">Tell me briefly <span class="field__opt" data-lead-nojs>only if you picked Other</span></label>
+                <input type="text" name="service_other" id="service_other" maxlength="{{ lead_other_max }}" autocomplete="off" placeholder="A Shopify plugin, an API integration, a chatbot..." value="{{ lead_values.service_other }}"{% if lead_errors.service_other %} class="has-error"{% endif %} />
+                <p id="service_other-error" class="field__error{% if not lead_errors.service_other %} d-none{% endif %}" role="alert">{{ lead_errors.service_other|default:"" }}</p>
+              </div>
+
+              <div class="lead__nav" data-lead-js>
+                <button type="button" class="btn btn--star lead__next" data-lead-next>
+                  <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+                  <span class="btn__label">Continue</span>
+                </button>
+                <p class="lead__tip">Takes under a minute</p>
+              </div>
+            </fieldset>
+
+            <!-- Step 2 -->
+            <fieldset class="lead__step" data-step="2">
+              <legend class="lead__q" tabindex="-1"><span class="lead__q-num">02</span>How big is the project?</legend>
+              <div class="choices choices--rows">
+                {% for s in lead_sizes %}
+                <label class="choice choice--size">
+                  <input class="choice__input" type="radio" name="size" value="{{ s.value }}"{% if lead_values.size == s.value %} checked{% endif %} />
+                  <span class="choice__card">
+                    <span class="choice__scale" aria-hidden="true">{% for pip in "123" %}<span{% if forloop.counter <= s.icon %} class="is-on"{% endif %}></span>{% endfor %}</span>
+                    <span class="choice__body">
+                      <span class="choice__label">{{ s.label }}</span>
+                      <span class="choice__hint">{{ s.hint }}</span>
+                    </span>
+                    <span class="choice__tick" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
+              <p id="size-error" class="field__error{% if not lead_errors.size %} d-none{% endif %}" role="alert">{{ lead_errors.size|default:"" }}</p>
+
+              <div class="lead__nav" data-lead-js>
+                <button type="button" class="btn btn--glass btn--plain lead__back" data-lead-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
+                <button type="button" class="btn btn--star lead__next" data-lead-next>
+                  <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+                  <span class="btn__label">Continue</span>
+                </button>
+              </div>
+            </fieldset>
+
+            <!-- Step 3 -->
+            <fieldset class="lead__step" data-step="3">
+              <legend class="lead__q" tabindex="-1"><span class="lead__q-num">03</span>Where can I reach you?</legend>
+              <div class="field">
+                <label for="name">Your name</label>
+                <input type="text" name="name" id="name" autocomplete="name" maxlength="{{ lead_name_max }}" placeholder="Your name" value="{{ lead_values.name }}"{% if lead_errors.name %} class="has-error"{% endif %} />
+                <p id="name-error" class="field__error{% if not lead_errors.name %} d-none{% endif %}" role="alert">{{ lead_errors.name|default:"" }}</p>
+              </div>
+              <div class="field">
+                <label for="whatsapp">WhatsApp number</label>
+                <div class="phone">
+                  <div class="phone__code">
+                    <span class="phone__face" aria-hidden="true" data-lead-code-face></span>
+                    <select name="whatsapp_country" id="whatsapp_country" aria-label="Country code">
+                      <optgroup label="Most common">
+                        {% for c in lead_common_countries %}<option value="{{ c.iso }}"{% if lead_values.whatsapp_country == c.iso %} selected{% endif %}>{{ c.name }} (+{{ c.dial }})</option>
+                        {% endfor %}
+                      </optgroup>
+                      <optgroup label="All countries">
+                        {% for c in lead_other_countries %}<option value="{{ c.iso }}"{% if lead_values.whatsapp_country == c.iso %} selected{% endif %}>{{ c.name }} (+{{ c.dial }})</option>
+                        {% endfor %}
+                      </optgroup>
+                    </select>
+                  </div>
+                  <input type="tel" name="whatsapp" id="whatsapp" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="98765 43210" aria-describedby="whatsapp-hint" value="{{ lead_values.whatsapp }}"{% if lead_errors.whatsapp %} class="has-error"{% endif %} />
+                </div>
+                <p class="field__hint" id="whatsapp-hint">Country not listed? Type the full number starting with +.</p>
+                <p id="whatsapp-error" class="field__error{% if not lead_errors.whatsapp %} d-none{% endif %}" role="alert">{{ lead_errors.whatsapp|default:"" }}</p>
+              </div>
+
+              <!-- Honeypot: hidden from people, filled in by bots. The server
+                   silently drops any submission where this has a value. -->
+              <div class="hp" aria-hidden="true">
+                <label for="website">Website</label>
+                <input type="text" name="website" id="website" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <p id="form-error" class="form__error{% if not lead_errors.form %} d-none{% endif %}" role="alert">{{ lead_errors.form|default:"" }}</p>
+
+              <div class="lead__nav">
+                <button type="button" class="btn btn--glass btn--plain lead__back" data-lead-back data-lead-js><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
+                <button type="submit" class="btn btn--star" id="cbtn" data-magnetic>
+                  <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
+                  <span class="btn__label">Send enquiry</span>
+                </button>
+              </div>
+              <p class="form__note">I reply on WhatsApp. Your details are emailed to me and not stored on this site.</p>
+            </fieldset>
           </div>
-          <div class="field">
-            <label for="message">Message</label>
-            <textarea required name="message" id="message" rows="6" placeholder="What are you building, and when do you need it?"></textarea>
-            <p id="message-error" class="field__error d-none" role="alert"></p>
+
+          <!-- Shown after a successful send. -->
+          <div class="lead__done" data-lead-done tabindex="-1"{% if not lead_sent %} hidden{% endif %}>
+            <div class="modal__check"><i class="fa-solid fa-check"></i></div>
+            <h3 class="lead__done-title" data-lead-done-title>Thanks! Your enquiry is in.</h3>
+            <p class="lead__done-text" data-lead-done-text>I'll get back to you on WhatsApp soon.</p>
+            <a class="btn btn--glass btn--plain" href="{% url 'home' %}#contact" data-lead-restart>Send another enquiry</a>
           </div>
-          <p id="form-error" class="form__error d-none" role="alert"></p>
-          <div class="form__foot">
-            <button type="submit" class="btn btn--star" id="cbtn" data-magnetic>
-              <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
-              <span class="btn__label">Send message</span>
-            </button>
-            <p class="form__note">Your message is emailed to me. Nothing is stored on this site.</p>
-          </div>
+
+          {{ lead_countries_js|json_script:"lead-countries" }}
         </form>
       </div>
     </section>
-
-    <div id="myModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
-      <div class="modal__card">
-        <div class="modal__check"><i class="fa-solid fa-check"></i></div>
-        <h3 id="modalTitle">Message sent</h3>
-        <p>Thanks for reaching out. Your message is in my inbox and I will reply as soon as I can.</p>
-        <button type="button" class="btn btn--white btn--plain" data-modal-close>Got it</button>
-      </div>
-    </div>
 {% endblock %}

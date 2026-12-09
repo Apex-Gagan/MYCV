@@ -30,6 +30,16 @@
         "$env:DJANGO_DEBUG='1'; $env:DJANGO_ENV='local'; $env:NEON_DB_DATABASE_URL='sqlite:///db_local.sqlite3'; $env:DATABASE_URL='sqlite:///db_local.sqlite3'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8004"
       ],
       "port": 8004
+    },
+    {
+      "name": "django-dev-mailconsole-8005",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:DJANGO_DEBUG='1'; $env:DJANGO_ENV='local'; $env:NEON_DB_DATABASE_URL='sqlite:///db_local.sqlite3'; $env:DATABASE_URL='sqlite:///db_local.sqlite3'; $env:EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend'; ./myenv/Scripts/python.exe manage.py runserver 127.0.0.1:8005"
+      ],
+      "port": 8005
     }
   ]
 }

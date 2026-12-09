@@ -1,14 +1,20 @@
-New {{ subject_field }} from your portfolio contact form
-========================================================
+{% autoescape off %}New project enquiry from your portfolio
+=======================================
 
-Name:     {{ name }}
-Email:    {{ sender_email }}
-Received: {{ received_at }}
+{{ summary }}
 
-Message
--------
-{{ message_body }}
+What they need:  {{ service_label }}
+Project size:    {{ size_label }} ({{ size_hint }})
+
+Name:            {{ name }}
+WhatsApp:        {{ phone_display }}{% if phone_country %} ({{ phone_country }}){% endif %}
+Received:        {{ received_at }}
+
+Message {{ first_name }} on WhatsApp:
+{{ whatsapp_url }}
+
+Or call: {{ phone_e164 }}
 
 --
-Reply directly to this email to respond to {{ first_name }} ({{ sender_email }}).
 Sent automatically by the contact form on https://www.gagandeepsingh.in/
+{% endautoescape %}
