@@ -611,7 +611,7 @@
       return null
     }
 
-    return { screen }
+    return { screen, containsLink }
   })()
 
   /* ------------------------------------------------------------------
@@ -710,15 +710,605 @@
     })
   }
 
-  /* Contact form (home page): Django emails the lead, nothing is stored. */
-  bindAjaxForm({
-    formId: 'contactForm',
-    btnId: 'cbtn',
-    fields: ['name', 'email', 'message'],
-    idleLabel: 'Send message',
-    busyLabel: 'Sending',
-    screen: (v) => spamPolicy.screen(v('name'), v('message')),
-  })
+  /* ------------------------------------------------------------------
+     Lead form: the home page's three-step enquiry (#contactForm).
+     One question per step under a progress bar that fills as each
+     answer lands. Picking a card with a mouse or finger moves on by
+     itself; keyboard users get Continue (or Enter) so arrowing through
+     the options never skips ahead. The rules mirror
+     portfolio/lead_form.py for instant feedback; the server re-checks
+     everything. Without this script every step shows at once and the
+     form posts normally.
+     ------------------------------------------------------------------ */
+  ;(function leadForm() {
+    const form = document.getElementById('contactForm')
+    if (!form || !form.hasAttribute('data-lead')) return
+
+    const steps = $$('.lead__step', form)
+    const TOTAL = steps.length
+    const OTHER = 'other'
+    const STEP_OF = { service: 1, service_other: 1, size: 2, name: 3, whatsapp: 3, form: 3 }
+    const FIELDS = Object.keys(STEP_OF)
+    const NAME_MAX = 100
+    const OTHER_MAX = 120
+    const PHONE_RAW_MAX = 30
+
+    let countries = []
+    try {
+      countries = JSON.parse(($('#lead-countries', form) || {}).textContent || '[]')
+    } catch (_) { /* no table: the server still checks the number */ }
+    const byIso = {}
+    const byDial = {}
+    countries.forEach((c) => {
+      byIso[c.iso] = c
+      if (!(c.dial in byDial)) byDial[c.dial] = c
+    })
+
+    const el = {
+      count: $('[data-lead-count]', form),
+      pct: $('[data-lead-pct]', form),
+      bar: $('[data-lead-bar]', form),
+      fill: $('[data-lead-fill]', form),
+      live: $('[data-lead-live]', form),
+      stepsWrap: $('[data-lead-steps]', form),
+      done: $('[data-lead-done]', form),
+      doneTitle: $('[data-lead-done-title]', form),
+      doneText: $('[data-lead-done-text]', form),
+      restart: $('[data-lead-restart]', form),
+      other: $('[data-lead-other]', form),
+      otherInput: document.getElementById('service_other'),
+      name: document.getElementById('name'),
+      phone: document.getElementById('whatsapp'),
+      country: document.getElementById('whatsapp_country'),
+      face: $('[data-lead-code-face]', form),
+      submit: document.getElementById('cbtn'),
+      dots: $$('[data-lead-goto]', form),
+    }
+    const submitLabel = el.submit ? $('.btn__label', el.submit) : null
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
+    let current = 1
+    let sending = false
+    let finished = false
+
+    /* ---- Rules (mirror lead_form.py) ---- */
+    const squash = (v) => (v || '').trim().split(/\s+/).join(' ')
+    let letterRe
+    try { letterRe = new RegExp('\\p{L}', 'u') } catch (_) { letterRe = /[a-z\u00c0-\uffff]/i }
+
+    function nameError(raw) {
+      const name = squash(raw)
+      if (!name) return 'Please enter your name.'
+      if (name.length > NAME_MAX) return `Please keep your name under ${NAME_MAX} characters.`
+      if (!letterRe.test(name)) return 'Please enter your name.'
+      if (spamPolicy.containsLink(name)) return 'Please enter a real name without any links or URLs.'
+      return null
+    }
+
+    function otherError(raw) {
+      const note = squash(raw)
+      if (!note) return 'Please tell me briefly what you need.'
+      if (note.length > OTHER_MAX) {
+        return `Please keep this under ${OTHER_MAX} characters. We can go into detail on WhatsApp.`
+      }
+      if (spamPolicy.containsLink(note)) {
+        return 'Please describe it without links or URLs. You can share links after we connect.'
+      }
+      return null
+    }
+
+    const PHONE = {
+      required: 'Please enter your WhatsApp number.',
+      chars: 'Please use digits only. Spaces, dashes and a leading + are fine.',
+      country: 'Please choose your country code.',
+      short: 'That number looks too short. Please enter the full number.',
+      long: 'That number looks too long. Please check it.',
+      zero: 'Country codes never start with 0. Please check the number.',
+    }
+    const stripTrunk = (c, n) => (c.keepZero ? n : n.replace(/^0+/, ''))
+    const fits = (c, n) => n.length >= c.min && n.length <= c.max
+
+    function finishPhone(c, national) {
+      if (c.min != null) {
+        if (!fits(c, national)) {
+          const expected = c.min === c.max ? `${c.min}` : `${c.min} to ${c.max}`
+          return {
+            error: `${c.name} numbers have ${expected} digits after +${c.dial}. ` +
+              `You entered ${national.length}.`,
+          }
+        }
+      } else if (national.length < 6) {
+        return { error: PHONE.short }
+      }
+      if (c.dial.length + national.length > 15) return { error: PHONE.long }
+      return { dial: c.dial, national: national }
+    }
+
+    // Returns { dial, national } or { error }.
+    function parsePhone(iso, raw) {
+      raw = (raw || '').trim()
+      if (!raw) return { error: PHONE.required }
+      if (raw.length > PHONE_RAW_MAX) return { error: PHONE.long }
+      const compact = raw.replace(/[\s().\-/]/g, '')
+      if (!/^\+?[0-9]+$/.test(compact)) return { error: PHONE.chars }
+
+      let intl = null
+      if (compact.charAt(0) === '+') intl = compact.slice(1)
+      else if (compact.slice(0, 2) === '00') intl = compact.slice(2)
+
+      if (intl !== null) {
+        if (!intl) return { error: PHONE.short }
+        if (intl.charAt(0) === '0') return { error: PHONE.zero }
+        for (let size = 1; size <= 3; size++) {
+          const c = byDial[intl.slice(0, size)]
+          if (c) return finishPhone(c, stripTrunk(c, intl.slice(size)))
+        }
+        if (intl.length < 7) return { error: PHONE.short }
+        if (intl.length > 15) return { error: PHONE.long }
+        return { dial: '', national: intl }
+      }
+
+      const c = byIso[(iso || '').toUpperCase()]
+      if (!c) return { error: PHONE.country }
+      let national = stripTrunk(c, compact)
+      if (c.min != null && national.indexOf(c.dial) === 0 && !fits(c, national)) {
+        const rest = stripTrunk(c, national.slice(c.dial.length))
+        if (fits(c, rest)) national = rest
+      }
+      return finishPhone(c, national)
+    }
+
+    const picked = (name) => {
+      const r = $(`input[name="${name}"]:checked`, form)
+      return r ? r.value : ''
+    }
+
+    function stepErrors(n) {
+      const errs = {}
+      if (n === 1) {
+        const service = picked('service')
+        if (!service) errs.service = 'Please choose what you need.'
+        else if (service === OTHER) {
+          const e = otherError(el.otherInput.value)
+          if (e) errs.service_other = e
+        }
+      } else if (n === 2) {
+        if (!picked('size')) errs.size = 'Please choose how big the project is.'
+      } else {
+        const ne = nameError(el.name.value)
+        if (ne) errs.name = ne
+        const phone = parsePhone(el.country.value, el.phone.value)
+        if (phone.error) errs.whatsapp = phone.error
+      }
+      return errs
+    }
+
+    const stepComplete = (n) => Object.keys(stepErrors(n)).length === 0
+    function canReach(n) {
+      for (let k = 1; k < n; k++) if (!stepComplete(k)) return false
+      return true
+    }
+
+    /* ---- Errors ---- */
+    const isGroup = (field) => field === 'service' || field === 'size'
+
+    function setError(field, message) {
+      const err = document.getElementById(`${field}-error`)
+      if (err) {
+        err.textContent = message || ''
+        err.classList.toggle('d-none', !message)
+      }
+      if (isGroup(field)) {
+        const radio = $(`input[name="${field}"]`, form)
+        const group = radio ? radio.closest('.choices') : null
+        if (group) group.classList.toggle('has-error', !!message)
+      } else {
+        const input = document.getElementById(field)
+        if (input && field !== 'form') input.classList.toggle('has-error', !!message)
+      }
+    }
+
+    const clearErrors = (fields) => fields.forEach((f) => setError(f, ''))
+
+    function focusField(field) {
+      let target = null
+      if (isGroup(field)) {
+        target = $(`input[name="${field}"]:checked`, form) || $(`input[name="${field}"]`, form)
+      } else if (field !== 'form') {
+        target = document.getElementById(field)
+      }
+      if (target) target.focus({ preventScroll: true })
+      const box = (target && target.closest('.field, .choices')) || el.submit
+      if (box) {
+        const r = box.getBoundingClientRect()
+        const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 100
+        if (r.top < pad || r.bottom > window.innerHeight) {
+          box.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' })
+        }
+      }
+    }
+
+    // errs: { field: message } in step order. Unknown fields go to the form line.
+    function showErrors(errs) {
+      const clean = {}
+      Object.keys(errs).forEach((f) => {
+        const key = f in STEP_OF ? f : 'form'
+        if (!(key in clean)) clean[key] = errs[f]
+      })
+      Object.keys(clean).forEach((f) => setError(f, clean[f]))
+      const first = Object.keys(clean)[0]
+      if (first) focusField(first)
+    }
+
+    /* ---- Progress ---- */
+    function percent() {
+      if (finished) return 100
+      const service = picked('service')
+      let p = 10 // a head start: people finish what they have already begun
+      if (service && (service !== OTHER || !otherError(el.otherInput.value))) p += 30
+      if (picked('size')) p += 30
+      if (!nameError(el.name.value)) p += 10
+      if (!parsePhone(el.country.value, el.phone.value).error) p += 10
+      return p
+    }
+
+    // The number counts up (or down) to the new value with the bar.
+    let pctShown = null   // what the label shows right now
+    let pctTarget = null  // where it is heading
+    let pctRaf = 0
+    function showPercent(to) {
+      if (to === pctTarget) return
+      cancelAnimationFrame(pctRaf)
+      pctTarget = to
+      if (pctShown === null || prefersReduced) {
+        pctShown = to
+        el.pct.textContent = `${to}%`
+        return
+      }
+      const from = pctShown
+      const start = performance.now()
+      const tick = (now) => {
+        const k = Math.min(1, (now - start) / 650)
+        pctShown = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))
+        el.pct.textContent = `${pctShown}%`
+        if (k < 1) pctRaf = requestAnimationFrame(tick)
+      }
+      pctRaf = requestAnimationFrame(tick)
+    }
+
+    function renderProgress() {
+      const p = percent()
+      el.fill.style.setProperty('--lead-p', `${p}%`)
+      el.bar.setAttribute('aria-valuenow', String(p))
+      el.bar.setAttribute(
+        'aria-valuetext',
+        finished ? 'Enquiry sent' : `Step ${current} of ${TOTAL}, ${p}% complete`
+      )
+      showPercent(p)
+      el.count.textContent = finished
+        ? 'Sent'
+        : current === TOTAL ? `Step ${TOTAL} of ${TOTAL} · last one` : `Step ${current} of ${TOTAL}`
+      form.classList.toggle('is-done', finished)
+
+      el.dots.forEach((dot) => {
+        const n = parseInt(dot.dataset.leadGoto, 10)
+        const isCurrent = !finished && n === current
+        dot.classList.toggle('is-current', isCurrent)
+        dot.classList.toggle('is-done', finished || (!isCurrent && stepComplete(n)))
+        dot.disabled = finished || isCurrent || !canReach(n)
+        if (isCurrent) dot.setAttribute('aria-current', 'step')
+        else dot.removeAttribute('aria-current')
+      })
+    }
+
+    /* ---- Steps ---- */
+    function goTo(n, opts) {
+      opts = opts || {}
+      n = Math.max(1, Math.min(TOTAL, n))
+      clearTimeout(advanceTimer)
+      const back = n < current
+      const changed = n !== current
+      steps.forEach((s) => {
+        s.classList.toggle('is-current', parseInt(s.dataset.step, 10) === n)
+        s.classList.remove('is-entering', 'is-back')
+      })
+      const step = steps[n - 1]
+      if (changed && opts.animate !== false) {
+        void step.offsetWidth // restart the entrance animation
+        step.classList.add('is-entering')
+        if (back) step.classList.add('is-back')
+      }
+      current = n
+      renderProgress()
+      if (opts.announce !== false) el.live.textContent = `Step ${n} of ${TOTAL}`
+      if (opts.focus !== false) focusStep(step)
+    }
+
+    // After a step change the new question must not sit under the fixed nav
+    // (the page's scroll-padding-top is exactly the nav's height).
+    function keepFormInView() {
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 100
+      if (form.getBoundingClientRect().top < pad - 4) {
+        form.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' })
+      }
+    }
+
+    function focusStep(step) {
+      keepFormInView()
+      // On a desktop, step 3 starts with the cursor in the name box. On a
+      // phone that would throw the keyboard over the question, so the
+      // question itself takes focus instead.
+      const target = parseInt(step.dataset.step, 10) === TOTAL && finePointer
+        ? el.name
+        : $('.lead__q', step)
+      if (target) target.focus({ preventScroll: true })
+    }
+
+    function next() {
+      const errs = stepErrors(current)
+      clearErrors(FIELDS.filter((f) => STEP_OF[f] === current && f !== 'form'))
+      if (Object.keys(errs).length) {
+        showErrors(errs)
+        return false
+      }
+      if (current < TOTAL) goTo(current + 1)
+      return true
+    }
+
+    /* ---- Other, country picker ---- */
+    function syncOther(focus) {
+      const isOther = picked('service') === OTHER
+      el.other.classList.toggle('is-open', isOther)
+      if (!isOther) setError('service_other', '')
+      if (isOther && focus) el.otherInput.focus({ preventScroll: true })
+    }
+
+    function syncCountry() {
+      const c = byIso[el.country.value]
+      el.face.textContent = ''
+      if (c) {
+        const iso = document.createElement('span')
+        iso.className = 'phone__iso'
+        iso.textContent = c.iso
+        el.face.append(iso, `+${c.dial}`)
+      } else {
+        el.face.textContent = 'Code'
+      }
+      el.phone.placeholder = (c && c.example) || 'Phone number'
+    }
+
+    // A typed +44 / 0044 moves the picker to match, so the two never disagree.
+    function followTypedCode() {
+      const compact = el.phone.value.replace(/[\s().\-/]/g, '')
+      let intl = null
+      if (compact.charAt(0) === '+') intl = compact.slice(1)
+      else if (compact.slice(0, 2) === '00') intl = compact.slice(2)
+      if (!intl) return
+      for (let size = 1; size <= 3; size++) {
+        const c = byDial[intl.slice(0, size)]
+        if (!c) continue
+        const now = byIso[el.country.value]
+        if (!now || now.dial !== c.dial) {
+          el.country.value = c.iso
+          syncCountry()
+        }
+        return
+      }
+    }
+
+    // Start the picker on the visitor's own country when their time zone
+    // says it plainly. Only on a fresh form: never over a choice they made.
+    const TZ_COUNTRY = {
+      'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Europe/London': 'GB',
+      'Asia/Dubai': 'AE', 'America/New_York': 'US', 'America/Chicago': 'US',
+      'America/Denver': 'US', 'America/Phoenix': 'US', 'America/Los_Angeles': 'US',
+      'America/Anchorage': 'US', 'Pacific/Honolulu': 'US', 'America/Detroit': 'US',
+      'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Edmonton': 'CA',
+      'America/Winnipeg': 'CA', 'America/Halifax': 'CA', 'America/Regina': 'CA',
+      'America/St_Johns': 'CA', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU',
+      'Australia/Brisbane': 'AU', 'Australia/Perth': 'AU', 'Australia/Adelaide': 'AU',
+      'Australia/Hobart': 'AU', 'Australia/Darwin': 'AU', 'Asia/Singapore': 'SG',
+      'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Asia/Kuwait': 'KW', 'Asia/Muscat': 'OM',
+      'Asia/Bahrain': 'BH', 'Asia/Karachi': 'PK', 'Asia/Dhaka': 'BD',
+      'Asia/Kathmandu': 'NP', 'Asia/Katmandu': 'NP', 'Asia/Colombo': 'LK',
+      'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Amsterdam': 'NL',
+      'Europe/Dublin': 'IE', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT',
+      'Europe/Zurich': 'CH', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO',
+      'Europe/Copenhagen': 'DK', 'Europe/Warsaw': 'PL', 'Europe/Lisbon': 'PT',
+      'Europe/Brussels': 'BE', 'Europe/Vienna': 'AT', 'Europe/Helsinki': 'FI',
+      'Europe/Athens': 'GR', 'Europe/Prague': 'CZ', 'Europe/Bucharest': 'RO',
+      'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA', 'Europe/Moscow': 'RU',
+      'Europe/Istanbul': 'TR', 'Pacific/Auckland': 'NZ', 'Africa/Johannesburg': 'ZA',
+      'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE', 'Africa/Cairo': 'EG',
+      'Africa/Accra': 'GH', 'Asia/Jerusalem': 'IL', 'Asia/Tokyo': 'JP',
+      'Asia/Hong_Kong': 'HK', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Manila': 'PH',
+      'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID', 'Asia/Seoul': 'KR',
+      'Asia/Shanghai': 'CN', 'Asia/Taipei': 'TW', 'Asia/Ho_Chi_Minh': 'VN',
+      'America/Sao_Paulo': 'BR', 'America/Mexico_City': 'MX',
+      'America/Argentina/Buenos_Aires': 'AR', 'America/Santiago': 'CL',
+      'America/Bogota': 'CO',
+    }
+    function guessCountry() {
+      if (el.phone.value.trim() || form.querySelector('.field__error:not(.d-none)')) return
+      const selected = el.country.querySelector('option[selected]')
+      if (selected && selected.value !== el.country.value) return // browser-restored choice
+      let tz = ''
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (_) { return }
+      const iso = TZ_COUNTRY[tz]
+      if (iso && byIso[iso]) el.country.value = iso
+    }
+
+    /* ---- Events ---- */
+    // Mouse and touch picks move on by themselves. Keyboard picks (Space,
+    // arrow keys) also fire click events, but with no pointer just before.
+    let lastPointer = 0
+    let advanceTimer = 0
+    const byPointer = () => Date.now() - lastPointer < 1200
+
+    form.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.choice')) lastPointer = Date.now()
+    }, true)
+
+    form.addEventListener('click', (e) => {
+      const choice = e.target.closest('.choice')
+      if (!choice || finished || !byPointer()) return
+      const input = $('.choice__input', choice)
+      if (!input) return
+      const from = current
+      clearTimeout(advanceTimer)
+      // A beat to see the tick land before the next question slides in.
+      advanceTimer = setTimeout(() => {
+        if (current !== from || !input.checked || input.value === OTHER) return
+        next()
+      }, 340)
+    })
+
+    form.addEventListener('change', (e) => {
+      const t = e.target
+      if (t.name === 'service') {
+        setError('service', '')
+        syncOther(byPointer())
+      } else if (t.name === 'size') {
+        setError('size', '')
+      } else if (t === el.country) {
+        syncCountry()
+        setError('whatsapp', '')
+      }
+      renderProgress()
+    })
+
+    form.addEventListener('input', (e) => {
+      const t = e.target
+      if (t === el.name || t === el.phone || t === el.otherInput) {
+        if (t.classList.contains('has-error')) setError(t.id, '')
+        if (t === el.phone) followTypedCode()
+        setError('form', '')
+        renderProgress()
+      }
+    })
+
+    $$('[data-lead-next]', form).forEach((b) => b.addEventListener('click', next))
+    $$('[data-lead-back]', form).forEach((b) => b.addEventListener('click', () => goTo(current - 1)))
+    el.dots.forEach((dot) => dot.addEventListener('click', () => {
+      const n = parseInt(dot.dataset.leadGoto, 10)
+      if (!finished && canReach(n)) goTo(n)
+    }))
+
+    /* ---- Send ---- */
+    function setBusy(busy) {
+      sending = busy
+      el.submit.disabled = busy
+      if (busy) el.submit.setAttribute('aria-busy', 'true')
+      else el.submit.removeAttribute('aria-busy')
+      if (submitLabel) submitLabel.textContent = busy ? 'Sending' : 'Send enquiry'
+    }
+
+    function showDone(data) {
+      finished = true
+      const first = (data && data.first_name) || ''
+      el.doneTitle.textContent = first ? `Thanks, ${first}! Your enquiry is in.` : 'Thanks! Your enquiry is in.'
+      el.doneText.textContent = ''
+      if (data && data.whatsapp) {
+        const strong = document.createElement('strong')
+        strong.textContent = data.whatsapp
+        el.doneText.append("I'll message you on WhatsApp at ", strong, ' soon.')
+      } else {
+        el.doneText.textContent = "I'll get back to you on WhatsApp soon."
+      }
+      el.stepsWrap.hidden = true
+      el.done.hidden = false
+      el.done.classList.remove('is-entering')
+      void el.done.offsetWidth
+      el.done.classList.add('is-entering')
+      renderProgress()
+      el.live.textContent = 'Enquiry sent.'
+      keepFormInView()
+      el.done.focus({ preventScroll: true })
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      if (sending || finished) return
+      // Enter on steps 1-2 means "Continue", not "send half a form".
+      if (current < TOTAL) {
+        next()
+        return
+      }
+
+      clearErrors(FIELDS)
+      for (let n = 1; n <= TOTAL; n++) {
+        const errs = stepErrors(n)
+        if (Object.keys(errs).length) {
+          if (n !== current) goTo(n, { focus: false })
+          showErrors(errs)
+          return
+        }
+      }
+
+      setBusy(true)
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+        })
+        let data = {}
+        try { data = await res.json() } catch (_) { /* not JSON */ }
+
+        if (res.ok && data.status === 'success') {
+          showDone(data)
+          return
+        }
+        let errs = data.errors
+        if (!errs || typeof errs !== 'object' || !Object.keys(errs).length) {
+          const message = res.status === 403
+            ? 'Your session has expired. Please refresh the page and try again.'
+            : data.message || 'Something went wrong. Please try again.'
+          errs = { [data.field || 'form']: message }
+        }
+        const step = Math.min.apply(null, Object.keys(errs).map((f) => STEP_OF[f] || TOTAL))
+        if (step !== current) goTo(step, { focus: false })
+        showErrors(errs)
+      } catch (_) {
+        showErrors({ form: 'Network error. Please check your connection and try again.' })
+      } finally {
+        setBusy(false)
+      }
+    })
+
+    // "Send another": keep who they are, ask the project questions again.
+    if (el.restart) {
+      el.restart.addEventListener('click', (e) => {
+        e.preventDefault()
+        finished = false
+        $$('.choice__input', form).forEach((r) => { r.checked = false })
+        el.otherInput.value = ''
+        clearErrors(FIELDS)
+        syncOther(false)
+        el.done.hidden = true
+        el.done.classList.remove('is-entering')
+        el.stepsWrap.hidden = false
+        if (/[?&]sent=1/.test(window.location.search)) {
+          history.replaceState(null, '', window.location.pathname + window.location.hash)
+        }
+        goTo(1, { animate: true })
+      })
+    }
+
+    /* ---- Start ---- */
+    form.classList.add('is-enhanced')
+    guessCountry()
+    syncCountry()
+    syncOther(false)
+    if (form.hasAttribute('data-lead-sent')) {
+      finished = true
+      steps.forEach((s) => s.classList.toggle('is-current', s.dataset.step === '1'))
+      renderProgress()
+    } else {
+      goTo(parseInt(form.dataset.leadStep, 10) || 1, { focus: false, animate: false, announce: false })
+    }
+  })()
 
   /* Client feedback form: Django stores the testimonial. The server's
      policy also keeps links out of the designation/company fields. */

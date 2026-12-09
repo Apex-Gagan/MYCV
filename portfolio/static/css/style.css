@@ -1395,6 +1395,400 @@ h1, h2, h3, h4, h5, h6,
   max-width: 34ch;
 }
 
+/* Multi-step enquiry (the contact form). index.js adds .is-enhanced and
+   then shows one step at a time under a progress bar. Without it (no
+   JavaScript) every step shows at once and the submit button sends the
+   lot, so the form still works. */
+.lead [hidden] { display: none !important; }
+.lead:not(.is-enhanced) [data-lead-js] { display: none !important; }
+.lead.is-enhanced [data-lead-nojs] { display: none !important; }
+.lead.is-enhanced .lead__step:not(.is-current) { display: none; }
+.lead.is-enhanced .lead__other:not(.is-open) { display: none; }
+
+.lead { gap: 1.75rem; }
+.lead__steps { display: grid; gap: 2.75rem; }
+
+/* Progress */
+.lead__head { display: grid; gap: .8rem; }
+.lead__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+.lead__pct { color: var(--fg); font-variant-numeric: tabular-nums; }
+.lead__bar {
+  position: relative;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .08);
+}
+.lead__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--lead-p, 10%);
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9b73, var(--accent));
+  box-shadow: 0 0 18px rgba(255, 107, 53, .45);
+  transition: width .8s var(--ease-out);
+}
+/* A soft sheen travels along the filled part: the bar feels alive. */
+.lead__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lead__fill::after { animation: lead-sheen 2.6s var(--ease-io) infinite; }
+}
+@keyframes lead-sheen { 55%, 100% { transform: translateX(100%); } }
+
+.lead__dots {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+.lead__dots li:nth-child(2) { justify-self: center; }
+.lead__dots li:nth-child(3) { justify-self: end; }
+.lead__dot {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .2rem 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  font-size: var(--step--1);
+  transition: color .25s;
+}
+.lead__dot:disabled { cursor: default; }
+.lead__dot-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .2);
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  transition: background .25s, border-color .25s, color .25s, box-shadow .25s;
+}
+.lead__dot.is-current { color: var(--fg); }
+.lead__dot.is-current .lead__dot-num {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.lead__dot.is-done { color: var(--fg-2); }
+.lead__dot.is-done:not(:disabled):hover { color: var(--fg); }
+.lead__dot.is-done .lead__dot-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: transparent;
+}
+/* Completed steps swap their number for a tick. */
+.lead__dot.is-done .lead__dot-num::after {
+  content: "";
+  position: absolute;
+  top: 6px; left: 9px;
+  width: 6px; height: 10px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Questions */
+.lead__step { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lead__step > * + * { margin-top: 1.25rem; }
+.lead__q {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  padding: 0;
+  margin-bottom: 1.25rem;
+  font-family: var(--font-heading);
+  font-size: var(--step-2);
+  font-weight: 500;
+  line-height: var(--lh-title);
+  letter-spacing: -.01em;
+  color: var(--fg);
+}
+.lead__q:focus { outline: none; }
+.lead__q-num {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--accent);
+}
+
+/* Choice cards: a real radio, visually hidden but focusable, then the card. */
+.choices { display: grid; gap: .75rem; }
+.choices--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The form column can be narrow on a laptop too, so the cards size
+   themselves on the form's width, not the window's. */
+.lead__step { container-type: inline-size; }
+.choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px; height: 1px;
+  pointer-events: none;
+}
+.choice__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  height: 100%;
+  padding: 1rem 2.6rem 1rem 1rem;
+  border-radius: var(--r-input);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .12);
+  transition: border-color .2s, background .2s, box-shadow .25s, transform .25s var(--ease-out);
+}
+@media (hover: hover) {
+  .choice:hover .choice__card {
+    border-color: rgba(255, 255, 255, .3);
+    background: rgba(255, 255, 255, .07);
+    transform: translateY(-2px);
+  }
+}
+.choice:active .choice__card { transform: scale(.985); }
+.choice__input:focus-visible + .choice__card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.choice__input:checked + .choice__card {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.choices.has-error .choice__input:not(:checked) + .choice__card { border-color: rgba(240, 80, 110, .55); }
+
+.choice__ico,
+.choice__scale {
+  flex: none;
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .08);
+  transition: background .2s, color .2s;
+}
+.choice__ico {
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  font-size: 1rem;
+}
+.choice__input:checked + .choice__card .choice__ico { background: var(--accent); color: var(--ink); }
+
+/* Size scale: one, two or three bars lit. */
+.choice__scale {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 10px 11px;
+}
+.choice__scale span {
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .2);
+  transition: background .2s;
+}
+.choice__scale span:nth-child(1) { height: 40%; }
+.choice__scale span:nth-child(2) { height: 70%; }
+.choice__scale span:nth-child(3) { height: 100%; }
+.choice__scale span.is-on { background: var(--fg); }
+.choice__input:checked + .choice__card .choice__scale { background: var(--accent); }
+.choice__input:checked + .choice__card .choice__scale span { background: rgba(20, 20, 20, .25); }
+.choice__input:checked + .choice__card .choice__scale span.is-on { background: var(--ink); }
+
+.choice__body { display: grid; gap: .2rem; min-width: 0; }
+.choice__label {
+  font-family: var(--font-heading);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  color: var(--fg);
+}
+.choice__hint {
+  font-size: var(--step--1);
+  line-height: var(--lh-snug);
+  color: var(--fg-2);
+}
+.choice__tick {
+  position: absolute;
+  top: .75rem; right: .75rem;
+  display: grid;
+  place-items: center;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .2);
+  color: transparent;
+  font-size: .62rem;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.choice--size .choice__tick { top: 50%; margin-top: -11px; }
+.choice__input:checked + .choice__card .choice__tick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice__input:checked + .choice__card .choice__tick { animation: choice-pop .4s var(--ease-out); }
+}
+@keyframes choice-pop {
+  0% { transform: scale(.5); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* WhatsApp number: country code picker + number. With JavaScript the
+   native select sits invisibly over a compact "IN +91" face, so the
+   closed control stays narrow but the open list shows country names. */
+.phone { display: flex; gap: .5rem; }
+.phone > input { flex: 1 1 auto; min-width: 0; }
+.phone__code { position: relative; flex: none; }
+.phone__code select {
+  height: 100%;
+  max-width: 12rem;
+  padding: .95rem .9rem;
+  border-radius: var(--r-input);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #fff;
+}
+.phone__code select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.phone__face { display: none; }
+.lead.is-enhanced .phone__face {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  height: 100%;
+  min-height: 52px;
+  padding: 0 2.1rem 0 1rem;
+  border-radius: var(--r-input);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #fff;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.lead.is-enhanced .phone__face::after {
+  content: "";
+  position: absolute;
+  right: 1rem; top: 50%;
+  width: 7px; height: 7px;
+  margin-top: -6px;
+  border: solid var(--fg-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.phone__iso {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-3);
+}
+.lead.is-enhanced .phone__code select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.lead.is-enhanced .phone__code:hover .phone__face { background: rgba(255, 255, 255, .08); }
+.lead.is-enhanced .phone__code:focus-within .phone__face {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, .08);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.field__hint { font-size: var(--step--1); color: var(--fg-3); }
+
+/* Back / Continue */
+.lead__nav {
+  display: flex;
+  align-items: center;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.75rem !important;
+}
+.lead__nav .lead__next,
+.lead__nav [type="submit"] { margin-left: auto; }
+.lead__back { gap: .55rem; }
+.lead__back i { font-size: .85em; transition: transform .25s var(--ease-out); }
+.lead__back:hover i { transform: translateX(-3px); }
+.lead__tip { order: -1; font-size: var(--step--1); color: var(--fg-3); }
+
+/* Sent */
+.lead__done {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0 .75rem;
+  text-align: center;
+}
+.lead__done:focus { outline: none; }
+.lead__done-title {
+  font-family: var(--font-heading);
+  font-size: var(--step-3);
+  font-weight: 500;
+  line-height: var(--lh-title);
+  letter-spacing: -.01em;
+}
+.lead__done-text { color: var(--fg-2); max-width: 38ch; }
+.lead__done-text strong { color: var(--fg); font-weight: 600; white-space: nowrap; }
+.lead__done .btn { margin-top: .5rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lead__step.is-entering { animation: lead-step-in .5s var(--ease-out) both; }
+  .lead__step.is-entering.is-back { animation-name: lead-step-back; }
+  .lead__done.is-entering { animation: lead-done-in .6s var(--ease-out) both; }
+  .lead__done.is-entering .modal__check { animation: choice-pop .6s .1s var(--ease-out) both; }
+}
+@keyframes lead-step-in { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes lead-step-back { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+@keyframes lead-done-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Narrow form: two compact columns of icon + label, hints dropped. */
+@container (max-width: 460px) {
+  .choices--grid { gap: .6rem; }
+  .choices--grid .choice__card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .6rem;
+    padding: .9rem 2.2rem .9rem .9rem;
+  }
+  .choices--grid .choice__hint { display: none; }
+  .choice__ico, .choice__scale { width: 38px; height: 38px; }
+  .choice__scale { padding: 9px 10px; }
+}
+@media (max-width: 520px) {
+  .lead__dot { font-size: var(--step--2); gap: .4rem; }
+  .lead.is-enhanced .phone__face { padding: 0 1.9rem 0 .8rem; }
+  .phone__iso { display: none; }
+}
+
 /* Success modal */
 .modal {
   position: fixed;
