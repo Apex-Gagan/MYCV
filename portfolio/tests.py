@@ -239,7 +239,7 @@ class HomePageTests(TestCase):
         res = self.client.get(reverse("home"))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'id="services"')
-        self.assertContains(res, "data-bento")
+        self.assertContains(res, 'class="bento__grid"')
         self.assertContains(res, "Have a project in mind")
         self.assertContains(res, "/static/js/bits.")
 

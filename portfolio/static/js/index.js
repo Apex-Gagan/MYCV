@@ -229,127 +229,10 @@
   })()
 
   /* ------------------------------------------------------------------
-     Magnetic buttons (pointer devices only)
-     ------------------------------------------------------------------ */
-  ;(function magnetic() {
-    if (prefersReduced) return
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-
-    $$('[data-magnetic]').forEach((el) => {
-      const strength = 0.22
-      el.addEventListener('mousemove', (e) => {
-        const r = el.getBoundingClientRect()
-        const dx = (e.clientX - (r.left + r.width / 2)) * strength
-        const dy = (e.clientY - (r.top + r.height / 2)) * strength
-        el.style.transform = `translate(${dx.toFixed(1)}px, ${(dy - 2).toFixed(1)}px)`
-      }, { passive: true })
-      el.addEventListener('mouseleave', () => { el.style.transform = '' })
-    })
-  })()
-
-  /* ------------------------------------------------------------------
-     Hero code layer: pieces lean away from the pointer, and their float
-     loops pause while the hero is off screen.
-     ------------------------------------------------------------------ */
-  ;(function heroCode() {
-    const layer = $('[data-hero-code]')
-    if (!layer) return
-    const hero = layer.closest('.hero') || layer.parentElement
-
-    if (hasIO) {
-      new IntersectionObserver(([entry]) => {
-        layer.classList.toggle('is-paused', !entry.isIntersecting)
-      }).observe(hero)
-    }
-
-    if (prefersReduced) return
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-
-    let raf = 0
-    let px = 0
-    let py = 0
-    const apply = () => {
-      raf = 0
-      layer.style.setProperty('--px', px.toFixed(3))
-      layer.style.setProperty('--py', py.toFixed(3))
-    }
-    hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect()
-      px = ((e.clientX - r.left) / r.width - 0.5) * 2
-      py = ((e.clientY - r.top) / r.height - 0.5) * 2
-      if (!raf) raf = requestAnimationFrame(apply)
-    }, { passive: true })
-    hero.addEventListener('pointerleave', () => {
-      px = 0
-      py = 0
-      if (!raf) raf = requestAnimationFrame(apply)
-    })
-  })()
-
-  /* ------------------------------------------------------------------
-     Typewriter on the hero name, once on load. Each .tw is split into
-     letter spans that are shown one by one behind an orange caret. The
-     letters keep their final layout from the start (only visibility
-     changes), so the diagonal colour split never shifts. Reduced motion
-     or a background tab shows the name at once.
-     ------------------------------------------------------------------ */
-  ;(function heroTypewriter() {
-    const title = $('[data-typewriter]')
-    if (!title) return
-    const boxes = $$('.tw', title)
-    if (!boxes.length) return
-    if (prefersReduced || document.hidden) { title.classList.add('tw-done'); return }
-
-    title.classList.add('tw-run') // cancels the CSS fallback reveal
-    const letters = []
-    boxes.forEach((box) => {
-      const text = box.textContent
-      box.textContent = ''
-      Array.from(text).forEach((ch) => {
-        const span = document.createElement('span')
-        span.className = 'tw__c'
-        span.textContent = ch
-        box.appendChild(span)
-        letters.push(span)
-      })
-    })
-
-    const caret = document.createElement('i')
-    caret.className = 'tw-caret'
-    caret.setAttribute('aria-hidden', 'true')
-    const moveCaret = (letter, after) => {
-      const line = letter.closest('.line')
-      if (caret.parentNode !== line) line.appendChild(caret)
-      const x = letter.offsetLeft + (after ? letter.offsetWidth : 0)
-      caret.style.left = `${x}px`
-    }
-
-    let i = 0
-    const finish = () => {
-      title.classList.add('tw-done')
-      caret.classList.add('is-done')
-      setTimeout(() => caret.remove(), 3600)
-    }
-    const step = () => {
-      const letter = letters[i]
-      letter.classList.add('is-on')
-      moveCaret(letter, true)
-      i += 1
-      if (i >= letters.length) { finish(); return }
-      // A beat longer when the caret drops to the next line
-      const lineBreak = letters[i].closest('.line') !== letter.closest('.line')
-      setTimeout(step, 75 + Math.random() * 70 + (lineBreak ? 320 : 0))
-    }
-
-    moveCaret(letters[0], false)
-    setTimeout(step, 450)
-  })()
-
-  /* ------------------------------------------------------------------
      Reveal on scroll
      ------------------------------------------------------------------ */
   ;(function reveal() {
-    // data-reveal            fade and rise (data-reveal="mask" rises out of a clip)
+    // data-reveal            fade and rise (data-reveal="mask" wraps the text in .mask__inner)
     // data-reveal-stagger=N  reveal each child N ms after the previous one
     const singles = $$('[data-reveal]')
     const groups = $$('[data-reveal-stagger]')
@@ -1206,7 +1089,7 @@
     function showDone(data) {
       finished = true
       const first = (data && data.first_name) || ''
-      el.doneTitle.textContent = first ? `Thanks, ${first}! Your enquiry is in.` : 'Thanks! Your enquiry is in.'
+      el.doneTitle.textContent = first ? `Thanks, ${first}. Your enquiry is in` : 'Thanks, your enquiry is in'
       el.doneText.textContent = ''
       if (data && data.whatsapp) {
         const strong = document.createElement('strong')

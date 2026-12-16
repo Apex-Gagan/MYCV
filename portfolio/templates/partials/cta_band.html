@@ -1,14 +1,13 @@
 {% comment %}
-  Closing call to action, built from React Bits patterns: a SpotlightCard
-  surface, a ShinyText eyebrow and a StarBorder primary button (styles in
-  style.css 12e, pointer work in js/bits.js). Include it once per page,
+  Closing call to action: one primary and one secondary action (styles in
+  style.css 12e). Include it once per page,
   straight after a section; it borrows that section's padding above it.
     theme  the theme of the section above ("dark" or "alt"), so the band
            reads as that section's closing beat instead of a new stripe
 {% endcomment %}
 <section class="ctaband" data-theme="{{ theme|default:'dark' }}" aria-labelledby="cta-title">
   <div class="container">
-    <div class="ctaband__card" data-spotlight data-reveal>
+    <div class="ctaband__card" data-reveal>
       <span class="ctaband__glyph" aria-hidden="true">{ }</span>
       <div class="ctaband__copy">
         <p class="eyebrow"><span class="shiny">Let's work together</span></p>
@@ -16,7 +15,7 @@
         <p class="lead">Freelance projects and full-time roles are both welcome. Tell me what you are building and when you need it.</p>
       </div>
       <div class="ctaband__actions">
-        <a href="/#contact" class="btn btn--star" data-magnetic>
+        <a href="/#contact" class="btn">
           <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
           Start a project
         </a>
@@ -25,7 +24,6 @@
           class="btn btn--glass"
           target="_blank"
           rel="noreferrer"
-          data-magnetic
         >
           <span class="btn__ico"><i class="fa-brands fa-whatsapp"></i><i class="fa-brands fa-whatsapp"></i></span>
           Chat on WhatsApp

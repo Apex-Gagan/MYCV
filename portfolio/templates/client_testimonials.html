@@ -27,11 +27,11 @@
           <span>In their words, unedited.</span>
         </p>
         <div class="cs-hero__cta">
-          <a href="{% url 'client-feedback-form' %}" class="btn btn--star" data-magnetic>
+          <a href="{% url 'client-feedback-form' %}" class="btn">
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Share your feedback
           </a>
-          <a href="/#projects" class="btn btn--glass" data-magnetic>
+          <a href="/#projects" class="btn btn--glass">
             <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
             Projects
           </a>
@@ -43,7 +43,7 @@
       <div class="container">
         <div class="sec-head">
           <h2 class="h2" id="tst-list-title" data-reveal="mask">Testimonials</h2>
-          <span class="paren" data-reveal data-delay=".2s">{{ testimonials|length|stringformat:"02d" }} {% if testimonials|length == 1 %}testimonial{% else %}testimonials{% endif %}</span>
+          <span class="paren" data-reveal data-delay=".2s">{{ testimonials|length }} {% if testimonials|length == 1 %}testimonial{% else %}testimonials{% endif %}</span>
         </div>
 
         {% if thanks %}
@@ -66,7 +66,7 @@
           >
             {% for t in testimonials %}
             <article class="tcard" data-slide role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ testimonials|length|add:1 }}">
-              <div class="tcard__inner" data-spotlight>
+              <div class="tcard__inner">
                 <span class="tcard__mark" aria-hidden="true">&ldquo;</span>
                 <blockquote class="tcard__quote">
                   <p>{{ t.feedback|linebreaksbr }}</p>
@@ -119,7 +119,7 @@
           <p class="tempty__text">
             Feedback submitted through the client form shows up here. If we have worked together, I would love to hear how it went.
           </p>
-          <a href="{% url 'client-feedback-form' %}" class="btn btn--ink" data-magnetic>
+          <a href="{% url 'client-feedback-form' %}" class="btn btn--ink">
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Be the first to share feedback
           </a>

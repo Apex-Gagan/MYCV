@@ -25,12 +25,12 @@
         <p class="two-tone">{{ project.short_description|striptags }}</p>
         <div class="cs-hero__cta">
           {% if project.live_link %}
-          <a href="{{ project.live_link }}" class="btn btn--star" target="_blank" rel="noreferrer" data-magnetic>
+          <a href="{{ project.live_link }}" class="btn" target="_blank" rel="noreferrer">
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Live site
           </a>
           {% endif %}
-          <a href="/#projects" class="btn btn--glass" data-magnetic>
+          <a href="/#projects" class="btn btn--glass">
             <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
             Projects
           </a>
@@ -40,7 +40,7 @@
 
     <section class="cs-body" data-theme="alt">
       <div class="container">
-        <div class="cs-body__media glare">
+        <div class="cs-body__media">
           <img src="{{ project.image_url }}" alt="{{ project.title }} screenshot" />
         </div>
 
@@ -52,7 +52,7 @@
             </div>
           </div>
 
-          <aside class="cs-aside" data-spotlight data-reveal data-delay=".1s">
+          <aside class="cs-aside" data-reveal data-delay=".1s">
             <div class="cs-aside__block">
               <h3 class="h3">Stack</h3>
               <div class="chips">
