@@ -11,11 +11,10 @@
         <span class="hero__blob hero__blob--c"></span>
       </div>
 
-      <!-- Floating code layer: language tiles, a </> mark and a few lines of
-           syntax. Decorative only. --x (share of the content width) and --b
-           (preferred height above the bottom) place each piece, --z sets how far
-           it drifts with the pointer, --dur/--in its float and entrance. -->
-      <div class="hero__code" aria-hidden="true" data-hero-code>
+      <!-- Code layer: language tiles, a </> mark and a few lines of syntax,
+           static. Decorative only. --x (share of the content width) and --b
+           (preferred height above the bottom) place each piece, --r tilts it. -->
+      <div class="hero__code" aria-hidden="true">
         <span class="cf cf--tag cf--keep" style="--x: 40%; --b: calc(130px + 8vh); --z: 26; --dur: 9s; --in: 1s; --r: -5deg;"><span class="cf__glyph">&lt;/&gt;</span></span>
 
         <span class="cf cf--logo" style="--x: 2%; --b: calc(140px + 10vh); --z: 14; --dur: 7s; --in: 1.1s; --r: -8deg;"><img src="https://cdn.simpleicons.org/python/FFFFFF" alt="" width="26" height="26" /></span>
@@ -35,17 +34,17 @@
       <div class="container hero__grid">
         <div class="hero__intro">
           <p class="eyebrow eyebrow--plain"><span class="shiny">Software developer</span></p>
-          <h1 class="display hero__title" id="hero-title" data-typewriter><span class="line" aria-hidden="true"><span><span class="tw">Gagandeep</span></span></span><span class="line" aria-hidden="true"><span><span class="tw">Singh.</span></span></span><span class="sr-only">Gagandeep Singh.</span></h1>
+          <h1 class="display hero__title" id="hero-title"><span class="line" aria-hidden="true"><span>Gagandeep</span></span><span class="line" aria-hidden="true"><span>Singh.</span></span><span class="sr-only">Gagandeep Singh</span></h1>
         </div>
 
         <div class="hero__aside" data-theme="dark">
           <p class="two-tone">
-            Results driven software developer with 3+ years of experience specializing in <span class="accent">full-stack development</span> using Python, Django, Next.js, and SQL.
-            <span>Proven ability to build scalable applications and deliver efficient, clean code.</span>
+            Backend-focused developer with 3+ years building <span class="accent">Django apps and REST APIs</span>, the PostgreSQL schemas beneath them and the Next.js screens on top.
+            <span>{{ projects|length }} projects shipped for clients in 3 countries.</span>
           </p>
           <hr class="hairline" />
           <div class="hero__contact">
-            <span class="hero__contact-label">Contact:</span>
+            <span class="hero__contact-label">Contact</span>
             <div class="hero__contact-row">
               <a class="pill" target="_blank" rel="noreferrer" href="https://www.linkedin.com/in/gagandeep-singh-54a988291/"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
               <a class="pill" target="_blank" rel="noreferrer" href="https://github.com/Apex-Gagan"><i class="fa-brands fa-github"></i> GitHub</a>
@@ -57,7 +56,7 @@
 
       <div class="container hero__foot">
         <div class="hero__cta">
-          <a href="#contact" class="btn btn--star" data-magnetic>
+          <a href="#contact" class="btn">
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Contact
           </a>
@@ -66,7 +65,6 @@
             class="btn btn--glass"
             target="_blank"
             rel="noreferrer"
-            data-magnetic
           >
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Download CV
@@ -87,29 +85,27 @@
         </div>
 
         <div class="fan" data-reveal-stagger="70">
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/python/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Python</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/django/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Django</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/postgresql/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>PostgreSQL</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/javascript/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>JavaScript</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/react/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>React</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/nextdotjs/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Next.js</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/docker/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Docker</span></div>
-          <div class="fan__card" data-tilt="14"><img src="https://cdn.simpleicons.org/tailwindcss/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Tailwind</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/python/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Python</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/django/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Django</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/postgresql/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>PostgreSQL</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/javascript/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>JavaScript</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/react/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>React</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/nextdotjs/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Next.js</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/docker/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Docker</span></div>
+          <div class="fan__card"><img src="https://cdn.simpleicons.org/tailwindcss/FFFFFF" alt="" width="40" height="40" loading="lazy" /><span>Tailwind</span></div>
         </div>
       </div>
     </section>
 
-    <!-- Services: a MagicBento grid (React Bits). bits.js runs the shared
-         spotlight, the proximity border glow and the hover tilt/particles. -->
+    <!-- Services: two small cards, a 2x2 feature, a 2x2 wide card, two small. -->
     <section id="services" class="services codebg" data-theme="alt" style="--cb-at: 100% 100%;" aria-labelledby="services-title">
       <div class="container">
         <div class="sec-head">
           <h2 class="h2" id="services-title" data-reveal="mask">What I build</h2>
-          <span class="paren" data-reveal data-delay=".2s">06 services</span>
+          <span class="paren" data-reveal data-delay=".2s">6 services</span>
         </div>
 
-        <div class="bento" data-bento>
-          <span class="bento__spot" aria-hidden="true"></span>
+        <div class="bento">
           <div class="bento__grid" data-reveal-stagger="80">
             <article class="bento__card">
               <div class="bento__top">
@@ -178,7 +174,7 @@
             <article class="bento__card">
               <div class="bento__top">
                 <span class="paren">AI &amp; data</span>
-                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <span class="bento__ico" aria-hidden="true"><i class="fa-solid fa-chart-simple"></i></span>
               </div>
               <div class="bento__body">
                 <h3 class="bento__title">Applied AI and analysis</h3>
@@ -195,7 +191,7 @@
       <div class="container">
         <div class="sec-head">
           <h2 class="h2" id="projects-title" data-reveal="mask">Projects</h2>
-          <span class="paren" data-reveal data-delay=".2s">{{ projects|length|stringformat:"02d" }} case studies</span>
+          <span class="paren" data-reveal data-delay=".2s">{{ projects|length }} case stud{{ projects|length|pluralize:"y,ies" }}</span>
         </div>
 
         <!-- Desktop: a sticky stack. Phones, tablets and touch screens: an
@@ -217,7 +213,6 @@
             <article
               class="stackcard"
               data-slide
-              data-spotlight
               {% if not forloop.last %}data-next{% endif %}
               style="--i: {{ forloop.counter0 }}; view-timeline-name: --card-{{ forloop.counter }};{% if not forloop.last %} animation-timeline: --card-{{ forloop.counter|add:1 }};{% endif %}"
             >
@@ -238,7 +233,7 @@
                     View project
                   </span>
                 </div>
-                <div class="stackcard__media glare">
+                <div class="stackcard__media">
                   <img
                     src="{{ project.image_url }}"
                     alt="{{ project.title }} screenshot"
@@ -272,7 +267,7 @@
       <div class="container">
         <div class="about__head">
           <span class="eyebrow" data-reveal>About me</span>
-          <h2 class="h2 h2--xl" id="about-title" data-reveal="mask" data-delay=".1s">Three years of shipping <span class="accent">production software.</span></h2>
+          <h2 class="h2 h2--xl" id="about-title" data-reveal="mask" data-delay=".1s">Three years of shipping <span class="accent">production software</span></h2>
         </div>
 
         <div class="about__grid">
@@ -352,13 +347,13 @@
       <div class="container">
         <div class="sec-head">
           <h2 class="h2" id="experience-title" data-reveal="mask">Experience</h2>
-          <span class="paren" data-reveal data-delay=".2s">{{ experiences|length|stringformat:"02d" }} roles</span>
+          <span class="paren" data-reveal data-delay=".2s">{{ experiences|length }} role{{ experiences|length|pluralize }}</span>
         </div>
 
         <ol class="exp__list">
           {% for exp in experiences %}
           <li class="exp__row" data-reveal>
-            <span class="paren exp__dates">{{ exp.start_date|date:"M Y" }} - {% if exp.end_date %}{{ exp.end_date|date:"M Y" }}{% else %}Present{% endif %}</span>
+            <span class="paren exp__dates">{{ exp.start_date|date:"M Y" }} &ndash; {% if exp.end_date %}{{ exp.end_date|date:"M Y" }}{% else %}Present{% endif %}</span>
             <h3 class="h3">{{ exp.designation }}{% if not exp.end_date %}<span class="pill pill--current">Current</span>{% endif %}</h3>
             <p class="exp__company">{{ exp.company }}</p>
           </li>
@@ -382,7 +377,7 @@
           </div>
         </div>
 
-        <form action="{% url 'home' %}#contact" method="post" class="form lead" id="contactForm" novalidate data-lead data-lead-step="{{ lead_step }}"{% if lead_sent %} data-lead-sent{% endif %} data-spotlight data-reveal data-delay=".1s">
+        <form action="{% url 'home' %}#contact" method="post" class="form lead" id="contactForm" novalidate data-lead data-lead-step="{{ lead_step }}"{% if lead_sent %} data-lead-sent{% endif %} data-reveal data-delay=".1s">
           {% csrf_token %}
 
           <!-- Progress: shown once index.js has taken over the form. -->
@@ -430,7 +425,7 @@
               </div>
 
               <div class="lead__nav" data-lead-js>
-                <button type="button" class="btn btn--star lead__next" data-lead-next>
+                <button type="button" class="btn lead__next" data-lead-next>
                   <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
                   <span class="btn__label">Continue</span>
                 </button>
@@ -460,7 +455,7 @@
 
               <div class="lead__nav" data-lead-js>
                 <button type="button" class="btn btn--glass btn--plain lead__back" data-lead-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
-                <button type="button" class="btn btn--star lead__next" data-lead-next>
+                <button type="button" class="btn lead__next" data-lead-next>
                   <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
                   <span class="btn__label">Continue</span>
                 </button>
@@ -508,7 +503,7 @@
 
               <div class="lead__nav">
                 <button type="button" class="btn btn--glass btn--plain lead__back" data-lead-back data-lead-js><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
-                <button type="submit" class="btn btn--star" id="cbtn" data-magnetic>
+                <button type="submit" class="btn" id="cbtn">
                   <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
                   <span class="btn__label">Send enquiry</span>
                 </button>
@@ -520,7 +515,7 @@
           <!-- Shown after a successful send. -->
           <div class="lead__done" data-lead-done tabindex="-1"{% if not lead_sent %} hidden{% endif %}>
             <div class="modal__check"><i class="fa-solid fa-check"></i></div>
-            <h3 class="lead__done-title" data-lead-done-title>Thanks! Your enquiry is in.</h3>
+            <h3 class="lead__done-title" data-lead-done-title>Thanks, your enquiry is in</h3>
             <p class="lead__done-text" data-lead-done-text>I'll get back to you on WhatsApp soon.</p>
             <a class="btn btn--glass btn--plain" href="{% url 'home' %}#contact" data-lead-restart>Send another enquiry</a>
           </div>

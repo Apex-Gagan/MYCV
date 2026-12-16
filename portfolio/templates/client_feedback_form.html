@@ -28,11 +28,11 @@
           <span>It takes about a minute.</span>
         </p>
         <div class="cs-hero__cta">
-          <a href="#feedback" class="btn" data-magnetic>
+          <a href="#feedback" class="btn">
             <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
             Write feedback
           </a>
-          <a href="{% url 'client-testimonials' %}" class="btn btn--glass" data-magnetic>
+          <a href="{% url 'client-testimonials' %}" class="btn btn--glass">
             <span class="btn__ico"><i class="fa-solid fa-arrow-right fa-ne"></i><i class="fa-solid fa-arrow-right fa-ne"></i></span>
             Read testimonials
           </a>
@@ -82,7 +82,6 @@
           id="feedbackForm"
           data-theme="dark"
           novalidate
-          data-spotlight
           data-reveal
           data-delay=".1s"
         >
@@ -135,7 +134,7 @@
           <p id="form-error" class="form__error d-none" role="alert"></p>
 
           <div class="form__foot">
-            <button type="submit" class="btn btn--star" id="fbtn" data-magnetic>
+            <button type="submit" class="btn" id="fbtn">
               <span class="btn__ico btn__ico--right"><i class="fa-solid fa-arrow-right"></i><i class="fa-solid fa-arrow-right"></i></span>
               <span class="btn__label">Submit feedback</span>
             </button>

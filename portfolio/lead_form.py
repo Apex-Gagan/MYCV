@@ -33,7 +33,7 @@ Choice = namedtuple("Choice", "value label hint icon phrase")
 SERVICES = (
     Choice("website", "Website", "A new site or web app", "fa-globe", "a website"),
     Choice("software", "Software", "Custom software or internal tools", "fa-code", "custom software"),
-    Choice("redesign", "Redesign", "Refresh an existing site or app", "fa-wand-magic-sparkles", "a redesign"),
+    Choice("redesign", "Redesign", "Refresh an existing site or app", "fa-pen-ruler", "a redesign"),
     Choice("hosting", "Hosting services", "Hosting, domains and deployment", "fa-server", "hosting services"),
     Choice("mobile_app", "Mobile app", "An Android or iOS app", "fa-mobile-screen", "a mobile app"),
     Choice("other", "Other", "Something else", "fa-ellipsis", "something else"),
